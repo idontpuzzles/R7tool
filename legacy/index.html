@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+
+<html lang="en" class="dark">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>R7 Card Augment SOW Generator</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+
+    <!-- ADDED SheetJS (xlsx.js) Library -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css?v=5">
+
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <!-- Header -->
+
+        <div class="flex justify-between items-center mb-6">
+
+            <div>
+
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">R7 Card Augment SOW Generator</h1>
+
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Fill out all of the information for each card
+                    to generate the SOW text at the bottom of the page</p>
+
+                <p class="mt-1 text-sm text-yellow-600 dark:text-yellow-400 font-medium">NOTE: Even if you are not
+                    installing a new card, please select the Card Type so the correct optics are available.</p>
+
+            </div>
+
+            <div class="text-3xl font-bold text-red-600">
+
+                R7
+
+            </div>
+
+        </div>
+
+        <!-- Useful Links -->
+
+        <div class="my-6 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+
+            <h2 class="text-xl font-semibold text-center text-gray-900 dark:text-white mb-4">Useful Links</h2>
+
+            <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
+
+                <a href="http://gtoetools-prod/r7_power/" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">R7 Power</a>
+
+                <a href="https://wiki.level3.com/wiki/ADVA_FSP_3000R7_Low_Level_Design" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">R7 Wiki LLD</a>
+
+                <a href="https://n3d/" target="_blank" class="text-blue-500 hover:text-blue-400 hover:underline">n3d</a>
+
+                <a href="https://pro2ui-prod.rke-ddc-prod.corp.intranet/#/home" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">Pro 2.0</a>
+
+                <a href="https://centurylink.sharepoint.com/sites/NAOMetroCoreSharePoint/Configurators/Forms/AllItems.aspx?viewpath=%2Fsites%2FNAOMetroCoreSharePoint%2FConfigurators%2FForms%2FAllItems%2Easpx"
+                    target="_blank" class="text-blue-500 hover:text-blue-400 hover:underline">Latest R7 BOM</a>
+
+                <a href="https://wiki.lumen.com/wiki/Encrypted_Wave" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">Encrypted Waves Wiki</a>
+
+                <a href="https://wiki.lumen.com/wiki/Protected_Waves" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">Protected Waves Wiki</a>
+
+                <a href="https://centurylink.sharepoint.com/sites/NAOMetroCoreSharePoint/Equipment%20Documents/ADVA%20R7/Training%20information/Adtran%20HD%20Shelf%20Planning%20Tool%20Training.pptx?d=w3eedc7164476423e9617fb3696a80905"
+                    target="_blank" class="text-blue-500 hover:text-blue-400 hover:underline">HD Shelf/Cards PPT</a>
+
+                <a href="https://cdbinext.corp.intranet/login" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">Netbuild Framer</a>
+
+                <a href="http://invportal/Inventory/#home" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">Inv Portal</a>
+
+                <a href="https://suprasearch.corp.intranet/" target="_blank"
+                    class="text-blue-500 hover:text-blue-400 hover:underline">Supra Search</a>
+
+            </div>
+
+        </div>
+
+        <!-- Main Content Area -->
+
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+
+            <!-- Advanced View is now the only view -->
+
+            <div id="advanced-view">
+
+                <!-- Location Controls -->
+
+                <div class="mb-6 flex items-end space-x-4">
+
+                    <div>
+
+                        <label for="locations"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Locations</label>
+
+                        <select id="locations" name="locations"
+                            class="mt-1 block w-24 pl-3 pr-10 py-2 text-base border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-200">
+
+                            <option value="1">1</option>
+
+                            <option value="2">2</option>
+
+                            <option value="3">3</option>
+
+                            <option value="4">4</option>
+
+                            <option value="5">5</option>
+
+                            <option value="6">6</option>
+
+                            <option value="7">7</option>
+
+                            <option value="8">8</option>
+
+                            <option value="9">9</option>
+
+                            <option value="10">10</option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- ADDED "Export BOM" Button -->
+
+                    <div>
+
+                        <button id="exportBOMButton"
+                            class="w-full sm:w-auto px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+
+                            Export BOM (.xlsx)
+
+                        </button>
+
+                    </div>
+
+                    <!-- ADDED "Clear Configuration" Button -->
+                    <div>
+                        <button id="clearConfigButton" type="button"
+                            class="w-full sm:w-auto px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                            Clear Configuration
+                        </button>
+                    </div>
+
+                </div>
+
+                <!-- Container for Location Forms -->
+
+                <div id="locationFormsContainer" class="">
+
+                    <!-- Location forms will be dynamically injected here -->
+
+                </div>
+
+            </div> <!-- End Advanced View -->
+
+        </div> <!-- End Main Content Area -->
+
+        <!-- SOW Output Section -->
+
+        <div id="templateOutput" class="hidden mt-8">
+
+            <div class="flex justify-between items-center">
+
+                <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">Configuration Summary</h2>
+
+            </div>
+
+            <pre id="summary-code-block"
+                class="mt-4 p-4 bg-gray-800 dark:bg-gray-900 text-white dark:text-gray-200 rounded-md shadow-inner overflow-x-auto whitespace-pre-wrap"></pre>
+
+        </div>
+
+        <!-- Path Templates Output -->
+
+        <div id="pathTemplatesOutput" class="hidden mt-6">
+
+            <h3 class="text-xl font-semibold text-gray-900 dark:text-white">Functional Channel Path Templates</h3>
+
+            <pre id="pathTemplatesContent"
+                class="mt-2 p-4 bg-gray-800 dark:bg-gray-900 text-white dark:text-gray-200 rounded-md shadow-inner overflow-x-auto whitespace-pre-wrap"></pre>
+
+        </div>
+
+        <!-- Slot Config Modal -->
+
+        <div id="slotConfigModal" class="hidden fixed inset-0 z-30 overflow-y-auto" aria-labelledby="modal-title"
+            role="dialog" aria-modal="true">
+
+            <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+
+                <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+                <div
+                    class="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full">
+
+                    <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+
+                        <div class="flex justify-between items-center mb-4">
+
+                            <h3 class="text-xl leading-6 font-medium text-gray-900 dark:text-white"
+                                id="slotConfigTitle">Configure Slot</h3>
+
+                            <button id="closeModalButton" type="button"
+                                class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center dark:hover:bg-gray-600 dark:hover:text-white">
+
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
+                                    fill="currentColor">
+                                    <path fill-rule="evenodd"
+                                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                        clip-rule="evenodd" />
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                        <div id="slotConfigForm" class="mt-4 max-h-[60vh] overflow-y-auto pr-2 space-y-6">
+
+                            <!-- Form content is dynamically generated -->
+
+                        </div>
+
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-900 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+
+                        <button id="saveSlotConfigButton" type="button"
+                            class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+
+                            Save
+
+                        </button>
+
+                        <button id="clearSlotConfigButton" type="button"
+                            class="mt-3 w-full inline-flex justify-center rounded-md border border-red-500 shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+
+                            Clear Slot
+
+                        </button>
+
+                        <button id="cancelSlotConfigButton" type="button"
+                            class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-800 text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+
+                            Cancel
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Changelog Modal -->
+
+        <div id="changelogModal" class="hidden fixed inset-0 z-40 overflow-y-auto" aria-labelledby="changelog-title"
+            role="dialog" aria-modal="true">
+
+            <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+
+                <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+                <div
+                    class="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+
+                    <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+
+                        <div class="sm:flex sm:items-start">
+
+                            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+
+                                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white"
+                                    id="changelog-title">Changelog</h3>
+
+                                <div class="mt-4">
+
+                                    <ul class="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
+
+                                        <li>
+
+                                            <span class="font-semibold">7/28/2025:</span> Contact information added.
+                                            Changelog added.
+
+                                        </li>
+
+                                        <li>
+
+                                            <span class="font-semibold">7/22/2025:</span> Functional Channels added.
+                                            Tool now is being hosted.
+
+                                        </li>
+
+                                    </ul>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+
+                        <button id="closeChangelogButton" type="button"
+                            class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-800 text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+
+                            Close
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+
+        <footer class="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
+
+            <p>For any questions or concerns, please contact Evan Hughes at evan.hughes@lumen.com.</p>
+
+            <button id="changelogButton"
+                class="mt-2 text-blue-500 hover:text-blue-400 hover:underline">Changelog</button>
+
+        </footer>
+
+    </div> <!-- End Container -->
+
+    <script src="app.js?v=8"></script>
+
+</body>
+
+</html>

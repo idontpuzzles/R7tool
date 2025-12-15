@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Montserrat', system-ui, Avenir, Helvetica, Arial, sans-serif;
+
+  /* Light Mode Defaults */
+  --color-canvas: #F5F5F7;
+  /* brand-light */
+  --color-surface: #FFFFFF;
+  --color-surface-dim: #E5E7EB;
+  /* gray-200 */
+  --color-text-main: #0F3133;
+  /* brand-dark */
+  --color-text-dim: #4B5563;
+  /* gray-600 */
+  --color-border: #D1D5DB;
+  /* gray-300 */
+  --color-input-bg: #F3F4F6;
+  /* gray-100 - Darkened for visibility */
+  --color-input-border: #6B7280;
+  /* gray-500 - Darkened for Pop */
+}
+
+/* Dark Mode Overrides */
+.dark {
+  --color-canvas: #051011;
+  /* Deepest Dark Teal (Near Black) */
+  --color-surface: #0F3133;
+  /* brand-dark - Now used as Surface/Card */
+  --color-surface-dim: #0A2224;
+  /* Darker than surface */
+  --color-text-main: #FFFFFF;
+  --color-text-dim: #9CA3AF;
+  /* gray-400 */
+  --color-border: #1F4D50;
+  /* Adjusted for #0F3133 surface */
+  --color-input-bg: #081C1E;
+  /* Darker input background */
+  --color-input-border: #2D5859;
+  /* Lighter border for visibility */
+}
+
+body {
+  @apply bg-canvas text-text-main transition-colors duration-200;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-brand-grey/50 rounded-full hover:bg-brand-grey/80;
+}
+
+/* Typography Utilities based on Visual Identity */
+@layer components {
+  .h1-display {
+    @apply font-sans font-normal uppercase text-brand-primary tracking-normal mb-2.5 text-base leading-tight;
+  }
+
+  .h2-heading {
+    @apply font-sans font-medium text-text-main text-2xl leading-tight mb-2.5;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-5 py-2.5 border-2 border-brand-primary bg-brand-primary text-white rounded-[20px] hover:bg-brand-warning hover:border-brand-warning transition-colors font-medium text-base shadow-sm;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-5 py-2.5 border-2 border-brand-secondary bg-surface text-brand-secondary rounded-[5px] hover:bg-brand-accent hover:border-brand-secondary transition-colors font-medium text-base shadow-sm;
+  }
+
+  /* Standard Form Input */
+  .form-input {
+    @apply block w-full text-base sm:text-sm rounded-md shadow-sm bg-input-bg border-input-border text-text-main focus:ring-brand-primary focus:border-brand-primary placeholder-gray-500 disabled:opacity-50 disabled:bg-surface-dim transition-colors;
+  }
+
+  /* Card Container */
+  .card {
+    @apply bg-surface border border-border rounded-lg shadow-md p-6 transition-colors;
+  }
+}

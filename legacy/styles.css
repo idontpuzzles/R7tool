@@ -1,0 +1,438 @@
+body {
+
+    font-family: 'Inter', sans-serif;
+
+}
+
+/* Styles for the shelf diagrams */
+
+.shelf-diagram {
+
+    min-height: 150px;
+
+    background-color: #f3f4f6;
+    /* gray-100 */
+
+    border: 2px solid #d1d5db;
+    /* gray-300 */
+
+    border-radius: 0.5rem;
+
+    padding: 1rem;
+
+}
+
+.dark .shelf-diagram {
+
+    background-color: #1f2937;
+    /* gray-800 */
+
+    border-color: #4b5563;
+    /* gray-600 */
+
+}
+
+/* 1HU Shelf */
+
+.shelf-1hu {
+    display: flex;
+    height: 120px;
+    gap: 0.5rem;
+}
+
+.shelf-1hu-power {
+    width: 20%;
+}
+
+.shelf-1hu-ab-column {
+
+    width: 20%;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 0.5rem;
+
+}
+
+.shelf-1hu-main-slots-column {
+
+    width: 55%;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 0.5rem;
+
+}
+
+.shelf-1hu .shelf-slot {
+
+    min-height: 0;
+
+}
+
+/* 7HU / 9HU Shelf */
+
+.shelf-7hu {
+
+    display: flex;
+
+    height: 160px;
+
+    width: 100%;
+
+    gap: 0.25rem;
+
+}
+
+.shelf-7hu-slot-wrapper {
+
+    flex-grow: 1;
+    /* All slots equal width */
+
+    flex-basis: 0;
+
+    display: flex;
+
+    flex-direction: column;
+
+    min-width: 30px;
+    /* Min width for slots */
+
+}
+
+/* Make slot wrapper wider when it contains a configured or occupied card */
+
+.shelf-7hu-slot-wrapper:has(.shelf-slot.configured),
+
+.shelf-7hu-slot-wrapper:has(.shelf-slot.occupied),
+
+.shelf-7hu-slot-wrapper.has-configured-slot {
+
+    flex-grow: 2;
+    /* Make configured/occupied slots twice as wide */
+
+    min-width: 80px;
+    /* Increased min width for better text display */
+
+}
+
+.shelf-7hu-slot-label {
+
+    text-align: center;
+
+    font-size: 0.75rem;
+
+    color: #6b7280;
+}
+
+.dark .shelf-7hu-slot-label {
+    color: #9ca3af;
+}
+
+.shelf-slot {
+
+    height: 100%;
+
+    border: 2px dashed #9ca3af;
+    /* gray-400 */
+
+    border-radius: 0.375rem;
+
+    cursor: pointer;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    transition: all 0.2s;
+
+    font-weight: 600;
+
+    font-size: 0.875rem;
+
+    padding: 0.5rem;
+
+    text-align: center;
+
+    word-break: break-word;
+
+    min-height: 80px;
+    /* Min height */
+
+    flex-grow: 1;
+    /* Make slot fill wrapper */
+
+}
+
+.dark .shelf-slot {
+
+    border-color: #6b7280;
+    /* gray-500 */
+
+}
+
+.shelf-slot:hover {
+
+    background-color: #dbeafe;
+    /* blue-100 */
+
+    border-color: #3b82f6;
+    /* blue-500 */
+
+}
+
+.dark .shelf-slot:hover {
+
+    background-color: #1e3a8a;
+    /* blue-900 */
+
+    border-color: #60a5fa;
+    /* blue-400 */
+
+}
+
+.shelf-slot-disabled {
+
+    height: 100%;
+
+    border: 2px solid #d1d5db;
+    /* gray-300 */
+
+    border-radius: 0.375rem;
+
+    background-color: #e5e7eb;
+    /* gray-200 */
+
+    color: #6b7280;
+    /* gray-500 */
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    font-weight: 600;
+
+    font-size: 0.875rem;
+
+    padding: 0.5rem;
+
+    flex-grow: 1;
+
+}
+
+.dark .shelf-slot-disabled {
+
+    background-color: #374151;
+    /* gray-700 */
+
+    border-color: #4b5563;
+    /* gray-600 */
+
+    color: #9ca3af;
+    /* gray-400 */
+
+}
+
+.shelf-slot.configured {
+
+    background-color: #dcfce7;
+    /* green-100 */
+
+    border-color: #22c55e;
+    /* green-500 */
+
+    border-style: solid;
+
+    color: #15803d;
+    /* green-700 */
+
+    font-size: 0.75rem;
+    /* Slightly smaller font for better fit */
+
+    padding: 0.75rem;
+    /* More padding for better readability */
+
+    white-space: normal;
+    /* Allow text to wrap */
+
+    line-height: 1.2;
+    /* Tighter line height for multi-line text */
+
+}
+
+.dark .shelf-slot.configured {
+
+    background-color: #14532d;
+    /* green-900 */
+
+    border-color: #4ade80;
+    /* green-400 */
+
+    color: #bbf7d0;
+    /* green-200 */
+
+    font-size: 0.75rem;
+    /* Slightly smaller font for better fit */
+
+    padding: 0.75rem;
+    /* More padding for better readability */
+
+    white-space: normal;
+    /* Allow text to wrap */
+
+    line-height: 1.2;
+    /* Tighter line height for multi-line text */
+
+}
+
+.shelf-slot.occupied {
+
+    background-color: #f3f4f6;
+    /* gray-100 */
+
+    border-color: #d1d5db;
+    /* gray-300 */
+
+    border-style: solid;
+
+    color: #6b7280;
+    /* gray-500 */
+
+    cursor: not-allowed;
+
+    font-size: 0.75rem;
+    /* Slightly smaller font for better fit */
+
+    padding: 0.75rem;
+    /* More padding for better readability */
+
+    white-space: normal;
+    /* Allow text to wrap */
+
+    line-height: 1.2;
+    /* Tighter line height for multi-line text */
+
+}
+
+.dark .shelf-slot.occupied {
+
+    background-color: #4b5563;
+    /* gray-600 */
+
+    border-color: #6b7280;
+    /* gray-500 */
+
+    color: #d1d5db;
+    /* gray-300 */
+
+    font-size: 0.75rem;
+    /* Slightly smaller font for better fit */
+
+    padding: 0.75rem;
+    /* More padding for better readability */
+
+    white-space: normal;
+    /* Allow text to wrap */
+
+    line-height: 1.2;
+    /* Tighter line height for multi-line text */
+
+}
+
+#locationFormsContainer {
+
+    display: flex;
+
+    flex-direction: row;
+
+    overflow-x: auto;
+
+    padding-bottom: 1rem;
+    /* For scrollbar */
+
+}
+
+.location-form-wrapper {
+
+    flex-shrink: 0;
+
+    width: 100%;
+
+    max-width: 800px;
+    /* Or whatever the max width should be */
+
+    margin-right: 2rem;
+
+    border-left: 2px solid #e5e7eb;
+    /* gray-200 */
+
+}
+
+.dark .location-form-wrapper {
+
+    border-left-color: #374151;
+    /* gray-700 */
+
+}
+
+.location-form-wrapper:first-child {
+
+    border-left: none;
+
+    padding-left: 0;
+
+}
+
+.location-form-wrapper:not(:first-child) {
+
+    padding-left: 1.5rem;
+
+}
+
+/* 3HU Shelf - Vertical stacked slots */
+
+.shelf-3hu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 600px;
+}
+
+.shelf-3hu-slot-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Specific override for 3HU slots */
+.shelf-3hu .shelf-slot.shelf-3hu-slot {
+    flex-grow: 1;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    padding: 0 !important;
+    border-width: 1px !important;
+    overflow: hidden !important;
+}
+
+.shelf-3hu-slot-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #6b7280;
+    width: 24px;
+    text-align: center;
+}
+
+.dark .shelf-3hu-slot-label {
+    color: #9ca3af;
+}
