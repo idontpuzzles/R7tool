@@ -197,12 +197,14 @@ export default function LocationForm({ index, data, mirrorSourceData, onUpdate }
                         </div>
 
                         {shelfData.size && (
-                            <ShelfDiagram
-                                size={shelfData.size}
-                                shelfLetter={shelfId} // Changed from letter to ID
-                                slotsData={shelfData.slots}
-                                onSlotClick={(slotId) => handleSlotClick(shelfId, slotId)}
-                            />
+                            <div key={shelfData.size} className="animate-pop-in">
+                                <ShelfDiagram
+                                    size={shelfData.size}
+                                    shelfLetter={shelfId} // Changed from letter to ID
+                                    slotsData={shelfData.slots}
+                                    onSlotClick={(slotId) => handleSlotClick(shelfId, slotId)}
+                                />
+                            </div>
                         )}
                     </div>
                 );

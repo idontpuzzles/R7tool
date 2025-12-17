@@ -42,14 +42,35 @@
   /* Gray input border */
 }
 
+/* Animation Keyframes */
+@keyframes gradientBG {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 body {
-  @apply bg-canvas text-text-main transition-colors duration-200;
-  /* Fallback for browsers that don't support CSS variables */
-  background-color: #E8E8EB;
+  @apply text-text-main transition-colors duration-200;
+  /* Animated Gradient Background */
+  background: linear-gradient(-45deg, #E8E8EB, #F3F4F6, #D1D5DB, #E5E7EB);
+  background-size: 400% 400%;
+  animation: gradientBG 15s ease infinite;
+  min-height: 100vh;
 }
 
 .dark body {
-  background-color: #000000;
+  /* Dark Mode Animated Gradient using brand colors */
+  background: linear-gradient(-45deg, #050505, #0F3133, #0a0a0a, #1E4A4F);
+  background-size: 400% 400%;
+  animation: gradientBG 15s ease infinite;
 }
 
 html {
@@ -58,6 +79,79 @@ html {
 
 html.dark {
   background-color: #000000;
+}
+
+/* ============================================
+   ENTRANCE ANIMATIONS
+   ============================================ */
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-slide-down {
+  animation: slideInDown 0.6s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slideInUp 0.6s ease-out forwards;
+  opacity: 0;
+  /* meaningful for staggered delays */
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.8s ease-out forwards;
+}
+
+/* Stagger delays */
+.delay-100 {
+  animation-delay: 100ms;
+}
+
+.delay-200 {
+  animation-delay: 200ms;
+}
+
+.delay-300 {
+  animation-delay: 300ms;
+}
+
+.delay-400 {
+  animation-delay: 400ms;
+}
+
+.delay-500 {
+  animation-delay: 500ms;
 }
 
 /* ============================================
@@ -139,6 +233,27 @@ html::-webkit-scrollbar-thumb:hover {
   background-clip: padding-box;
 }
 
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(20px);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-5px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Dark mode global scrollbar */
 .dark html,
 html.dark {
@@ -211,11 +326,11 @@ html.dark::-webkit-scrollbar-thumb:hover {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center px-5 py-2.5 border-2 border-brand-primary bg-brand-primary text-white rounded-[20px] hover:bg-brand-warning hover:border-brand-warning transition-colors font-medium text-base shadow-sm;
+    @apply inline-flex items-center justify-center px-5 py-2.5 border-2 border-[#FB8429] bg-[#FB8429] text-white rounded-[20px] hover:bg-[#F95E4A] hover:border-[#F95E4A] focus:ring-[#FB8429] transition-colors duration-200 font-medium text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center px-5 py-2.5 border-2 border-brand-secondary bg-surface text-brand-secondary rounded-[5px] hover:bg-brand-accent hover:border-brand-secondary transition-colors font-medium text-base shadow-sm;
+    @apply inline-flex items-center justify-center px-5 py-2.5 border-2 border-[#0F3133] bg-[#0F3133] text-white rounded-[5px] hover:bg-[#007981] hover:border-[#007981] focus:ring-[#007981] transition-colors duration-200 font-medium text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2;
   }
 
   /* Standard Form Input */
@@ -541,5 +656,21 @@ html.dark::-webkit-scrollbar-thumb:hover {
   .focus-ring:focus {
     box-shadow: 0 0 0 3px rgba(251, 132, 41, 0.3);
     outline: none;
+  }
+
+  /* Animated Text Gradient */
+  .text-gradient-animate {
+    background: linear-gradient(to right, #FB8429, #F95E4A, #2AEDE5, #FB8429);
+    background-size: 200% auto;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: textGradient 4s linear infinite;
+  }
+
+  @keyframes textGradient {
+    to {
+      background-position: 200% center;
+    }
   }
 }

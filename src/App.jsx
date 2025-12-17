@@ -166,7 +166,7 @@ function App() {
       <div className="card mb-8 space-y-8">
 
         {/* Global Controls */}
-        <div className="flex flex-col md:flex-row md:items-end space-y-4 md:space-y-0 md:space-x-4 border-b border-border pb-6">
+        <div className="flex flex-col md:flex-row md:items-end space-y-4 md:space-y-0 md:space-x-4 border-b border-border pb-6 animate-slide-up delay-100">
           <div>
             <label htmlFor="numLocations" className="block text-sm font-semibold text-text-main mb-2">Number of Locations</label>
             <select
@@ -199,13 +199,13 @@ function App() {
           <div className="flex gap-2">
             <button
               onClick={handleSaveConfig}
-              className="w-full md:w-auto px-4 py-2 text-sm font-semibold text-white gradient-secondary rounded-md shadow-sm btn-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-secondary focus:ring-offset-surface"
+              className="w-full md:w-auto btn-secondary"
               title="Save current configuration to file"
             >
               💾 Save
             </button>
             <label
-              className="w-full md:w-auto px-4 py-2 text-sm font-semibold text-white gradient-accent rounded-md shadow-sm btn-hover cursor-pointer focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-brand-accent focus-within:ring-offset-surface"
+              className="w-full md:w-auto btn-secondary cursor-pointer"
               title="Load configuration from file"
             >
               📂 Load
@@ -221,7 +221,7 @@ function App() {
           <div>
             <button
               onClick={handleExportBOM}
-              className="w-full md:w-auto px-4 py-2 text-sm font-semibold text-white gradient-primary rounded-md shadow-sm btn-hover hover-glow focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-primary focus:ring-offset-surface"
+              className="w-full md:w-auto btn-primary"
             >
               Export BOM (.xlsx)
             </button>
@@ -231,11 +231,13 @@ function App() {
             <button
               type="button"
               onClick={handleClearConfig}
-              className="w-full md:w-auto px-4 py-2 text-sm font-semibold text-white gradient-warning rounded-md shadow-sm btn-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-warning focus:ring-offset-surface"
+              className="w-full md:w-auto btn-secondary border-red-500 bg-red-500 hover:bg-red-600 hover:border-red-600 text-white"
             >
               Clear
             </button>
           </div>
+
+
         </div>
 
         {/* Location Forms Loop */}
@@ -245,7 +247,11 @@ function App() {
             const locationData = locations[locationIndex] || defaultLocationData;
 
             return (
-              <div key={locationIndex}>
+              <div
+                key={locationIndex}
+                className="animate-slide-up"
+                style={{ animationDelay: `${(i + 2) * 150}ms` }}
+              >
                 {/* Divider between locations (not before first) */}
                 {i > 0 && (
                   <div className="flex justify-center my-10">
@@ -273,40 +279,44 @@ function App() {
           })}
         </div>
 
-      </div>
+      </div >
 
-      <SOWOutput sow={sow} templates={templates} locationOutputs={locationOutputs} />
+      <div className="animate-fade-in delay-500">
+        <SOWOutput sow={sow} templates={templates} locationOutputs={locationOutputs} />
+      </div>
 
       <Footer onOpenChangelog={() => setIsChangelogOpen(true)} />
       <ChangelogModal isOpen={isChangelogOpen} onClose={() => setIsChangelogOpen(false)} />
 
       {/* Clear Confirmation Modal */}
-      {showClearConfirm && (
-        <div className="fixed inset-0 z-50 overflow-y-auto" aria-modal="true" role="dialog">
-          <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center">
-            <div className="fixed inset-0 bg-black/75 transition-opacity" onClick={() => setShowClearConfirm(false)}></div>
-            <div className="relative inline-block bg-surface rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-lg sm:w-full border border-gray-600 p-6">
-              <h3 className="text-lg font-bold text-text-main mb-4">Clear All Configurations?</h3>
-              <p className="text-text-dim mb-6">This will reset the page to its default state. All entered data will be lost.</p>
-              <div className="flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowClearConfirm(false)}
-                  className="px-4 py-2 text-sm font-semibold text-text-dim bg-transparent border border-gray-600 rounded-md hover:bg-surface-dim transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmClear}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-brand-warning rounded-md hover:bg-opacity-90 transition-colors"
-                >
-                  Clear Everything
-                </button>
+      {
+        showClearConfirm && (
+          <div className="fixed inset-0 z-50 overflow-y-auto" aria-modal="true" role="dialog">
+            <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center">
+              <div className="fixed inset-0 bg-black/75 transition-opacity" onClick={() => setShowClearConfirm(false)}></div>
+              <div className="relative inline-block bg-surface rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-lg sm:w-full border border-gray-600 p-6">
+                <h3 className="text-lg font-bold text-text-main mb-4">Clear All Configurations?</h3>
+                <p className="text-text-dim mb-6">This will reset the page to its default state. All entered data will be lost.</p>
+                <div className="flex justify-end space-x-3">
+                  <button
+                    onClick={() => setShowClearConfirm(false)}
+                    className="px-4 py-2 text-sm font-semibold text-text-dim bg-transparent border border-gray-600 rounded-md hover:bg-surface-dim transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={confirmClear}
+                    className="px-4 py-2 text-sm font-semibold text-white bg-brand-warning rounded-md hover:bg-opacity-90 transition-colors"
+                  >
+                    Clear Everything
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )
+      }
+    </div >
   );
 }
 

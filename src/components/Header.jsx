@@ -19,10 +19,10 @@ const links = [
 export default function Header() {
     return (
         <>
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 bg-surface p-6 rounded-lg border-b-4 border-brand-primary shadow-xl transition-colors">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 bg-surface p-6 rounded-lg border-b-4 border-brand-primary shadow-xl transition-colors animate-slide-down">
                 <div className="flex-1">
                     <div className="flex items-center space-x-4">
-                        <h1 className="text-3xl font-bold text-text-main tracking-tight uppercase">
+                        <h1 className="text-3xl font-bold text-text-main tracking-tight uppercase text-gradient-animate relative z-10">
                             R7 Card Augment SOW Generator
                         </h1>
                     </div>
@@ -33,9 +33,18 @@ export default function Header() {
 
                 </div>
 
-                <div className="flex items-center space-x-6 mt-4 md:mt-0">
+                <div className="flex items-center space-x-4 mt-4 md:mt-0">
+                    <a
+                        href="user-guide.html"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center px-4 py-2 text-sm font-bold text-white bg-[#FB8429] rounded-full shadow-lg hover:bg-[#F95E4A] hover:scale-105 transition-all duration-200 transform"
+                        title="Open User Guide"
+                    >
+                        📚 Guide
+                    </a>
                     <ThemeToggle />
-                    <div className="text-5xl font-bold text-brand-primary dark:text-[#F95E4A] select-none pointer-events-none uppercase hidden md:block">
+                    <div className="text-5xl font-bold text-brand-primary dark:text-[#F95E4A] select-none pointer-events-none uppercase hidden md:block text-gradient-animate">
                         R7
                     </div>
                 </div>
@@ -43,7 +52,7 @@ export default function Header() {
 
             <div className="my-6">
                 <div className="flex flex-wrap justify-center gap-4">
-                    {links.map((link, idx) => (
+                    {links.filter(l => l.label !== "📚 User Guide").map((link, idx) => (
                         <a
                             key={idx}
                             href={link.url}
