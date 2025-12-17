@@ -6,8 +6,8 @@
   font-family: 'Montserrat', system-ui, Avenir, Helvetica, Arial, sans-serif;
 
   /* Light Mode Defaults */
-  --color-canvas: #F5F5F7;
-  /* brand-light */
+  --color-canvas: #E8E8EB;
+  /* Slightly darker gray background for better visibility */
   --color-surface: #FFFFFF;
   --color-surface-dim: #E5E7EB;
   /* gray-200 */
@@ -15,57 +15,199 @@
   /* brand-dark */
   --color-text-dim: #4B5563;
   /* gray-600 */
-  --color-border: #D1D5DB;
-  /* gray-300 */
-  --color-input-bg: #F3F4F6;
-  /* gray-100 - Darkened for visibility */
-  --color-input-border: #6B7280;
-  /* gray-500 - Darkened for Pop */
+  --color-border: #9CA3AF;
+  /* gray-400 - Darkened for better visibility */
+  --color-input-bg: #FFFFFF;
+  /* White background for inputs in light mode */
+  --color-input-border: #4B5563;
+  /* gray-600 - Dark border for visibility */
 }
 
 /* Dark Mode Overrides */
 .dark {
-  --color-canvas: #051011;
-  /* Deepest Dark Teal (Near Black) */
-  --color-surface: #0F3133;
-  /* brand-dark - Now used as Surface/Card */
-  --color-surface-dim: #0A2224;
-  /* Darker than surface */
+  --color-canvas: #000000;
+  /* Black background */
+  --color-surface: #2D2F33;
+  /* Dark gray surface/card background */
+  --color-surface-dim: #2D2F33;
+  /* Dark gray for dimmed surfaces/cards */
   --color-text-main: #FFFFFF;
-  --color-text-dim: #9CA3AF;
-  /* gray-400 */
-  --color-border: #1F4D50;
-  /* Adjusted for #0F3133 surface */
-  --color-input-bg: #081C1E;
-  /* Darker input background */
-  --color-input-border: #2D5859;
-  /* Lighter border for visibility */
+  --color-text-dim: #B2FFF6;
+  /* Light cyan for labels */
+  --color-border: #6B7280;
+  /* Gray border */
+  --color-input-bg: #000000;
+  /* Black for inputs to pop against gray */
+  --color-input-border: #9CA3AF;
+  /* Gray input border */
 }
 
 body {
   @apply bg-canvas text-text-main transition-colors duration-200;
+  /* Fallback for browsers that don't support CSS variables */
+  background-color: #E8E8EB;
 }
 
+.dark body {
+  background-color: #000000;
+}
+
+html {
+  background-color: #E8E8EB;
+}
+
+html.dark {
+  background-color: #000000;
+}
+
+/* ============================================
+   CUSTOM SCROLLBAR
+   ============================================ */
+
+/* Custom scrollbar for components */
 .custom-scrollbar::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  @apply bg-transparent;
+  background: transparent;
+  border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  @apply bg-brand-grey/50 rounded-full hover:bg-brand-grey/80;
+  background: linear-gradient(180deg, #9CA3AF 0%, #6B7280 100%);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s ease;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #FB8429 0%, #F95E4A 100%);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Dark mode scrollbar */
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #4B5563 0%, #374151 100%);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #FB8429 0%, #F95E4A 100%);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Firefox scrollbar support */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #6B7280 transparent;
+}
+
+.dark .custom-scrollbar {
+  scrollbar-color: #4B5563 transparent;
+}
+
+/* Global scrollbar styling for main page */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #9CA3AF transparent;
+}
+
+html::-webkit-scrollbar {
+  width: 10px;
+}
+
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #9CA3AF 0%, #6B7280 100%);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #FB8429 0%, #F95E4A 100%);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Dark mode global scrollbar */
+.dark html,
+html.dark {
+  scrollbar-color: #4B5563 transparent;
+}
+
+.dark html::-webkit-scrollbar-thumb,
+html.dark::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #4B5563 0%, #374151 100%);
+}
+
+.dark html::-webkit-scrollbar-thumb:hover,
+html.dark::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #FB8429 0%, #F95E4A 100%);
 }
 
 /* Typography Utilities based on Visual Identity */
 @layer components {
+
+  /* H1 Display - Orange, Uppercase, per Visual Identity */
   .h1-display {
-    @apply font-sans font-normal uppercase text-brand-primary tracking-normal mb-2.5 text-base leading-tight;
+    @apply font-sans font-normal uppercase text-brand-primary tracking-normal mb-2.5 text-base;
+    line-height: 1.3;
   }
 
+  /* H2 Heading - Medium weight, Teal color */
   .h2-heading {
-    @apply font-sans font-medium text-text-main text-2xl leading-tight mb-2.5;
+    @apply font-sans font-medium text-text-main text-2xl mb-2.5;
+    line-height: 1.2;
+  }
+
+  /* H3 Heading - Bold, Gray */
+  .h3-heading {
+    @apply font-sans font-bold text-lg mb-2.5;
+    line-height: 1.3;
+    color: rgb(63, 65, 69);
+  }
+
+  .dark .h3-heading {
+    color: #e5e5e5;
+  }
+
+  /* H4 Heading - Bold, with letter-spacing per Visual Identity */
+  .h4-heading {
+    @apply font-sans font-bold text-base;
+    line-height: 1.3;
+    letter-spacing: 1px;
+  }
+
+  /* Label - Small, uppercase, for form labels and section titles */
+  .label-sm {
+    @apply text-xs font-medium uppercase;
+    letter-spacing: 0.05em;
+    color: rgb(119, 119, 119);
+  }
+
+  .dark .label-sm {
+    color: #a1a1aa;
+  }
+
+  /* Caption - Light weight, smaller text */
+  .caption {
+    @apply text-sm;
+    line-height: 1.5;
+    color: rgb(119, 119, 119);
+  }
+
+  .dark .caption {
+    color: #a1a1aa;
   }
 
   .btn-primary {
@@ -78,11 +220,326 @@ body {
 
   /* Standard Form Input */
   .form-input {
-    @apply block w-full text-base sm:text-sm rounded-md shadow-sm bg-input-bg border-input-border text-text-main focus:ring-brand-primary focus:border-brand-primary placeholder-gray-500 disabled:opacity-50 disabled:bg-surface-dim transition-colors;
+    @apply block w-full text-base sm:text-sm rounded-md shadow-sm bg-input-bg border border-input-border text-text-main dark:text-white focus:ring-brand-primary focus:border-brand-primary placeholder-gray-500 disabled:opacity-50 disabled:bg-surface-dim transition-colors px-3 py-2;
+  }
+
+  /* Select dropdown options - force white text on dark bg in dark mode */
+  .dark select,
+  .dark select option {
+    background-color: #000000;
+    color: #FFFFFF;
+  }
+
+  .dark input,
+  .dark textarea {
+    background-color: #000000;
+    color: #FFFFFF;
+  }
+
+  select option {
+    background-color: inherit;
+    color: inherit;
   }
 
   /* Card Container */
   .card {
     @apply bg-surface border border-border rounded-lg shadow-md p-6 transition-colors;
+  }
+
+  /* ============================================
+     GRADIENT ACCENTS
+     ============================================ */
+
+  /* Primary gradient (Orange) */
+  .gradient-primary {
+    background: linear-gradient(135deg, #FB8429 0%, #F95E4A 100%);
+  }
+
+  .gradient-primary:hover {
+    background: linear-gradient(135deg, #FF9540 0%, #FF6B57 100%);
+  }
+
+  /* Warning gradient (Red-Orange) */
+  .gradient-warning {
+    background: linear-gradient(135deg, #F95E4A 0%, #DC2626 100%);
+  }
+
+  .gradient-warning:hover {
+    background: linear-gradient(135deg, #FF6B57 0%, #EF4444 100%);
+  }
+
+  /* Success gradient (Green) */
+  .gradient-success {
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  }
+
+  .gradient-success:hover {
+    background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  }
+
+  /* Secondary/Teal gradient */
+  .gradient-secondary {
+    background: linear-gradient(135deg, #007981 0%, #0C9ED9 100%);
+  }
+
+  .gradient-secondary:hover {
+    background: linear-gradient(135deg, #0891B2 0%, #22D3EE 100%);
+  }
+
+  /* Accent gradient (Cyan) */
+  .gradient-accent {
+    background: linear-gradient(135deg, #0C9ED9 0%, #2AEDE5 100%);
+  }
+
+  .gradient-accent:hover {
+    background: linear-gradient(135deg, #22D3EE 0%, #5EEAD4 100%);
+  }
+
+  /* Dark gradient for headers */
+  .gradient-dark {
+    background: linear-gradient(135deg, #0F3133 0%, #1E4A4F 100%);
+  }
+
+  /* ============================================
+     ENHANCED SHELF DIAGRAM STYLES
+     ============================================ */
+
+  /* Configured slot - gradient with glow */
+  .slot-configured {
+    background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    border-color: #1E40AF;
+    transition: all 0.2s ease-out;
+  }
+
+  .slot-configured:hover {
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transform: scale(1.02);
+  }
+
+  /* Empty slot - subtle styling */
+  .slot-empty {
+    background: linear-gradient(180deg, #F3F4F6 0%, #E5E7EB 100%);
+    border: 2px dashed #9CA3AF;
+    transition: all 0.15s ease-out;
+  }
+
+  .dark .slot-empty {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+    border-color: #4B5563;
+  }
+
+  .slot-empty:hover {
+    background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 100%);
+    border-color: #0284C7;
+    border-style: solid;
+  }
+
+  .dark .slot-empty:hover {
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.15) 0%, rgba(14, 165, 233, 0.08) 100%);
+    border-color: #0EA5E9;
+  }
+
+  /* Occupied/blocked slot */
+  .slot-occupied {
+    background: linear-gradient(180deg, rgba(0, 121, 129, 0.5) 0%, rgba(0, 121, 129, 0.3) 100%);
+    border: 2px dashed #007981;
+    opacity: 0.75;
+  }
+
+  /* Shelf container enhancements */
+  .shelf-container {
+    background: linear-gradient(180deg, #1F2937 0%, #111827 100%);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    border: 2px solid #374151;
+  }
+
+  /* Slot badge/indicator for card type */
+  .slot-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+    padding: 1px 3px;
+    color: white;
+    opacity: 0.8;
+  }
+
+  /* ============================================
+     MICRO-INTERACTION ANIMATIONS
+     ============================================ */
+
+  /* Button Hover Effects */
+  .btn-hover {
+    transition: all 0.2s ease-out;
+  }
+
+  .btn-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .btn-hover:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Scale hover for buttons/cards */
+  .hover-scale {
+    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+  }
+
+  .hover-scale:hover {
+    transform: scale(1.02);
+  }
+
+  .hover-scale:active {
+    transform: scale(0.98);
+  }
+
+  /* Glow effect on hover */
+  .hover-glow {
+    transition: all 0.2s ease-out;
+  }
+
+  .hover-glow:hover {
+    box-shadow: 0 0 20px rgba(251, 132, 41, 0.4);
+  }
+
+  /* Slot hover animation */
+  .slot-hover {
+    transition: all 0.15s ease-out;
+    cursor: pointer;
+  }
+
+  .slot-hover:hover {
+    transform: scale(1.03);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 10;
+  }
+
+  .slot-hover:active {
+    transform: scale(0.98);
+  }
+
+  /* Modal entrance animation */
+  .modal-enter {
+    animation: modalEnter 0.2s ease-out forwards;
+  }
+
+  @keyframes modalEnter {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(-10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  /* Backdrop fade animation */
+  .backdrop-enter {
+    animation: backdropEnter 0.2s ease-out forwards;
+  }
+
+  @keyframes backdropEnter {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Slide up animation for cards/shelves */
+  .slide-up {
+    animation: slideUp 0.3s ease-out forwards;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Pulse animation for attention */
+  .pulse {
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  /* Bounce animation for success feedback */
+  .bounce {
+    animation: bounce 0.4s ease-out;
+  }
+
+  @keyframes bounce {
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Shake animation for errors */
+  .shake {
+    animation: shake 0.4s ease-out;
+  }
+
+  @keyframes shake {
+
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+
+    25% {
+      transform: translateX(-4px);
+    }
+
+    75% {
+      transform: translateX(4px);
+    }
+  }
+
+  /* Smooth color transition for configured slots */
+  .slot-configured {
+    transition: all 0.3s ease-out;
+  }
+
+  /* Focus ring animation */
+  .focus-ring {
+    transition: box-shadow 0.15s ease-out;
+  }
+
+  .focus-ring:focus {
+    box-shadow: 0 0 0 3px rgba(251, 132, 41, 0.3);
+    outline: none;
   }
 }

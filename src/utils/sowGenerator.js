@@ -1,8 +1,9 @@
-import { pathTemplates } from '../data/r7Data';
+import { pathTemplates, twoSlotCards } from '../data/r7Data';
 
 export function generateSOW(locations) {
     let fullSowHTML = '';
     let relevantPathTemplates = new Set();
+    let locationOutputs = []; // Array of { locationIndex, clli, content } for per-location copying
 
     // Sort locations by index 1..10
     const sortedIndices = Object.keys(locations).map(Number).sort((a, b) => a - b);
@@ -24,15 +25,18 @@ export function generateSOW(locations) {
         let locationSowHTML = `===== ${locationCLLI} =====\n\n`;
         let hasContentForLocation = false;
 
-        const shelvesToProcess = [locationData.shelfA, locationData.shelfB].filter(s => s && s.slots && s.size);
+        const shelvesToProcess = locationData.shelves
+            ? Object.values(locationData.shelves).filter(s => s && s.slots && s.size)
+            : [];
 
         shelvesToProcess.forEach(shelf => {
             const shelfNum = shelf.shelfNum;
             const shelfLetter = (shelf === locationData.shelfA) ? 'A' : 'B'; // Inference
 
             Object.entries(shelf.slots).forEach(([slotId, data]) => {
-                if (data.occupiedBy) return; // Skip placeholders
+                if (data.occupiedBy) return; // Skip placeholders (legacy check)
                 if (!data.cardType) return;
+                if (data.cardType.startsWith('(Occupied by')) return; // Skip visual placeholders
 
                 hasContentForLocation = true;
 
@@ -50,115 +54,128 @@ export function generateSOW(locations) {
                     pathTemplates[data.cardType].forEach(template => relevantPathTemplates.add(template));
                 }
 
-                const cardSlotBase = `Shelf ${shelfNum} Slot ${slotId}`;
+                let cardSlotBase = `Shelf ${shelfNum} Slot ${slotId}`;
+                if (twoSlotCards.includes(data.cardType)) {
+                    cardSlotBase = `Shelf ${shelfNum} Slots ${slotId},${parseInt(slotId) + 1}`;
+                }
 
-                // --- Card Install ---
+                const isDecom = data.isDecom;
+                const verb = isDecom ? "Remove" : "Install";
+                const fiberVerb = isDecom ? "Remove Fiber" : "Fiber";
+
+                // Helper to push to correct array
+                const pushCard = (line) => isDecom ? cardDecomLines.push(line) : cardInstallLines.push(line);
+                const pushOptic = (line) => isDecom ? opticsDecomLines.push(line) : opticsInstallLines.push(line);
+                const pushFiber = (line) => isDecom ? fiberDecomLines.push(line) : fiberInstallLines.push(line);
+
+                // --- Card ---
                 if (!data.isOpticsOnly) {
-                    cardInstallLines.push(`- ${data.cardType} - ${cardSlotBase}`);
+                    pushCard(`- ${data.cardType} - ${cardSlotBase}`);
                 }
 
                 // --- Optics & Cabling ---
-                // Handle different card types logic
-
                 if (data.cardType === '10TCE-PCN-16GU+100G') {
                     const portData = data.optics?.[0] || {};
                     const isOpticComplete = portData.networkOptic && portData.networkOpticSlot && portData.channel && data.clientOptic;
 
                     if (isOpticComplete) {
-                        const clientSummary = `- Install ${data.numClientOptics}x ${data.clientOptic} in ${cardSlotBase} Client ports C1-C${data.numClientOptics}`;
+                        const clientSummary = `- ${verb} ${data.numClientOptics}x ${data.clientOptic} in ${cardSlotBase} Client ports C1-C${data.numClientOptics}`;
 
-                        opticsInstallLines.push(`- Install 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot} - Tune to ${portData.channel}`);
-                        opticsInstallLines.push(clientSummary);
-                        fiberInstallLines.push(`- Fiber ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf || '???'} - ${portData.channel}`);
+                        pushOptic(`- ${verb} 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot}${!isDecom ? ` - Tune to ${portData.channel}` : ''}`);
+                        pushOptic(clientSummary);
+                        pushFiber(`- ${fiberVerb} ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf || '???'} - ${portData.channel}`);
                     }
+
+                } else if (data.cardType === '16TCC-PCN-4GUS+10G') {
+                    // 16TCC - Quantity Based
+                    (data.optics || []).forEach((portData, idx) => {
+                        // Network
+                        if (portData.networkOptic && portData.networkOpticSlot) {
+                            pushOptic(`- ${verb} 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot}${!isDecom ? ` - Tune to ${portData.channel || '???'}` : ''}`);
+                            if (portData.filterShelf && portData.channel) {
+                                pushFiber(`- ${fiberVerb} ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf} - ${portData.channel}`);
+                            }
+                        }
+
+                        // Client (Qty)
+                        const qty = parseInt(portData.clientOpticQty || 0);
+                        if (qty > 0 && portData.clientOptic) {
+                            const startNum = (idx === 0) ? 1 : 9;
+                            const endNum = startNum + qty - 1;
+                            const rangeStr = (qty === 1) ? `C${startNum}` : `C${startNum}-C${endNum}`;
+                            pushOptic(`- ${verb} ${qty}x ${portData.clientOptic} in ${cardSlotBase} Client Ports ${rangeStr}`);
+                        }
+                    });
 
                 } else if (data.cardType === 'MA-B5LT') {
                     const portData = data.optics?.[0] || {};
                     const isNetOpticComplete = portData.networkOptic && portData.networkOpticSlot && portData.channel;
 
                     if (isNetOpticComplete) {
-                        opticsInstallLines.push(`- Install 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot} - Tune to ${portData.channel}`);
-                        fiberInstallLines.push(`- Fiber ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf || '???'} - ${portData.channel}`);
+                        pushOptic(`- ${verb} 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot}${!isDecom ? ` - Tune to ${portData.channel}` : ''}`);
+                        pushFiber(`- ${fiberVerb} ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf || '???'} - ${portData.channel}`);
                     }
 
                     const slotRanges = ['C1-C4', 'C5-C8', 'C9-C12', 'C13-C16', 'C17-C20'];
                     (data.hdClientOptics || []).forEach((optic, j) => {
                         if (optic) {
-                            opticsInstallLines.push(`- Install 1x ${optic} in ${cardSlotBase} Client Port ${slotRanges[j]}`);
+                            pushOptic(`- ${verb} 1x ${optic} in ${cardSlotBase} Client Port ${slotRanges[j]}`);
                         }
                     });
 
                 } else if (Array.isArray(data.optics)) {
                     // Standard Cards
                     data.optics.forEach(portData => {
-                        const isNetComplete = portData.networkOptic && portData.networkOpticSlot; // && channel/transmit?
-                        // Legacy check: isOpticComplete = net && netSlot && channel && client && clientSlot.
-                        // But some ports only have Net or Client.
-
-                        // We'll relax check or match legacy strictness? Matches legacy `if (isOpticComplete)`.
-                        // But `isOpticComplete` depended on `portData.clientOptic` which might be null for 2TWCC?
-                        // 2TWCC has Net (NE) and Net (NW). No Client. 
-                        // Legacy logic for standard cards: `const isOpticComplete = portData.networkOptic ... && portData.clientOptic ...`
-                        // IF a port has net AND client defined in `cardPortDefinitions`.
-                        // If it only has `net`, then `portData.clientOptic` check would fail?
-                        // Legacy code:
-                        // `const isOpticComplete = portData.networkOptic && portData.networkOpticSlot && portData.channel && portData.clientOptic && portData.clientOpticSlot;`
-                        // Wait, for `2TWCC-PCN-2G7U` (Ports NE, NW), they have `net` but `client: null`.
-                        // So `portData.clientOptic` would be undefined?
-                        // Does legacy fail to sow for 2TWCC?
-                        // `cardPortDefinitions`: `2TWCC` -> `client: null`.
-
-                        // Ah, let's re-read legacy `updateSOW` (Step 270 line 2266).
-                        // It CHECKS `portData.clientOptic`.
-                        // This implies standard cards in legacy MUST have client optics to be SOW'd?
-                        // Or maybe `2TWCC` was handled differently?
-                        // Line 2282: `if (data.cardType === '2TWCC-PCN-2G7U')`.
-                        // But it's inside `if (isOpticComplete)`.
-
-                        // If `2TWCC` ports have no client, `portData.clientOptic` is undefined. `isOpticComplete` false.
-                        // So 2TWCC SOW generation seems BROKEN in legacy or I misunderstand.
-                        // Or `2TWCC` Logic is special?
-
-                        // I will assume for now I should generate partial SOW if fields present.
-
-                        let lineGenerated = false;
-
                         if (portData.networkOptic && portData.networkOpticSlot) {
                             const tuneInfo = (data.cardType === '2TWCC-PCN-2G7U')
-                                ? `- Set to ${portData.transmitType || '???'}`
+                                ? `- Set to ${data.cardMode || '2TRANS'}`
                                 : `- Tune to ${portData.channel || '???'}`;
 
-                            opticsInstallLines.push(`- Install 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot} ${tuneInfo}`);
+                            const suffix = !isDecom ? ` ${tuneInfo}` : ''; // No tuning instructions on removal
+
+                            pushOptic(`- ${verb} 1x ${portData.networkOptic} in ${cardSlotBase} Network Port ${portData.networkOpticSlot}${suffix}`);
 
                             if (portData.filterShelf && portData.channel) {
-                                fiberInstallLines.push(`- Fiber ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf} - ${portData.channel}`);
+                                pushFiber(`- ${fiberVerb} ${cardSlotBase}(${data.cardType}) Port ${portData.networkOpticSlot} to ${portData.filterShelf} - ${portData.channel}`);
                             }
-                            lineGenerated = true;
                         }
 
                         if (portData.clientOptic && portData.clientOpticSlot) {
-                            opticsInstallLines.push(`- Install 1x ${portData.clientOptic} in ${cardSlotBase} Client Port ${portData.clientOpticSlot}`);
-                            lineGenerated = true;
+                            pushOptic(`- ${verb} 1x ${portData.clientOptic} in ${cardSlotBase} Client Port ${portData.clientOpticSlot}`);
                         }
                     });
                 }
             });
         });
 
-        // Assemble Location Block
-        let installBlock = '';
-        if (cardInstallLines.length > 0) installBlock += `CARD INSTALL:\n${cardInstallLines.join('\n')}\n\n`;
-        if (opticsInstallLines.length > 0) installBlock += `OPTICS INSTALL:\n${opticsInstallLines.join('\n')}\n\n`;
-        if (fiberInstallLines.length > 0) installBlock += `FIBER CABLING:\n${fiberInstallLines.join('\n')}\n\n`;
+        // Assemble Location Block (content without CLLI header for copying)
+        let outputBlock = '';
+
+        // Decom Section First? Or Install First? Usually Decom first if replacing.
+        if (cardDecomLines.length > 0) outputBlock += `CARD DECOMMISSION:\n${cardDecomLines.join('\n')}\n\n`;
+        if (opticsDecomLines.length > 0) outputBlock += `OPTICS DECOMMISSION:\n${opticsDecomLines.join('\n')}\n\n`;
+        if (fiberDecomLines.length > 0) outputBlock += `FIBER REMOVAL:\n${fiberDecomLines.join('\n')}\n\n`;
+
+        if (cardInstallLines.length > 0) outputBlock += `CARD INSTALL:\n${cardInstallLines.join('\n')}\n\n`;
+        if (opticsInstallLines.length > 0) outputBlock += `OPTICS INSTALL:\n${opticsInstallLines.join('\n')}\n\n`;
+        if (fiberInstallLines.length > 0) outputBlock += `FIBER CABLING:\n${fiberInstallLines.join('\n')}\n\n`;
 
         if (hasContentForLocation) {
-            locationSowHTML += installBlock;
+            // Store per-location content (without CLLI header) for copy functionality
+            locationOutputs.push({
+                locationIndex: i,
+                clli: locationCLLI,
+                content: outputBlock.trim()
+            });
+
+            locationSowHTML += outputBlock;
             if (fullSowHTML.length > 0) fullSowHTML += '\n\n------------------------------------\n\n';
             fullSowHTML += locationSowHTML;
         }
     }
 
-    // Return object
+    // Return object with per-location outputs
     const templatesStr = Array.from(relevantPathTemplates).join('\n');
-    return { sow: fullSowHTML.trim(), templates: templatesStr };
+    return { sow: fullSowHTML.trim(), templates: templatesStr, locationOutputs };
 }
+

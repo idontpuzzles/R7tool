@@ -9,10 +9,11 @@ export default function ChangelogModal({ isOpen, onClose }) {
                 <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={onClose} aria-hidden="true"></div>
                 <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
-                <div className="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div className="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
                     <div className="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
                         <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-white">Changelog</h3>
                         <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
+                            <li><span className="font-semibold">12/16/2025:</span> Complete overhaul of tool. You now have the ability to augment multiple locations at once. Also added BOM Export feature</li>
                             <li><span className="font-semibold">7/28/2025:</span> Contact information added. Changelog added.</li>
                             <li><span className="font-semibold">7/22/2025:</span> Functional Channels added. Tool now is being hosted.</li>
                         </ul>

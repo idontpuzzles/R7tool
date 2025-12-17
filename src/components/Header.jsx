@@ -18,27 +18,23 @@ const links = [
 export default function Header() {
     return (
         <>
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 bg-surface dark:bg-brand-dark p-6 rounded-lg border-b-4 border-brand-primary shadow-lg transition-colors">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 bg-surface p-6 rounded-lg border-b-4 border-brand-primary shadow-xl transition-colors">
                 <div className="flex-1">
                     <div className="flex items-center space-x-4">
-                        <h1 className="text-3xl font-bold text-text-main dark:text-white tracking-tight uppercase">
+                        <h1 className="text-3xl font-bold text-text-main tracking-tight uppercase">
                             R7 Card Augment SOW Generator
                         </h1>
                     </div>
 
-                    <p className="mt-2 text-sm text-text-dim dark:text-gray-300">
+                    <p className="mt-2 text-sm text-text-dim">
                         Configure cards and shelves to generate SOW and BOM documentation.
                     </p>
-                    <div className="mt-3 flex items-center justify-between max-w-2xl">
-                        <p className="text-xs text-brand-primary font-semibold bg-surface-dim dark:bg-white/5 inline-block px-2 py-1 rounded border border-brand-primary/30">
-                            NOTE: Select Card Type to initialize available optics.
-                        </p>
-                    </div>
+
                 </div>
 
                 <div className="flex items-center space-x-6 mt-4 md:mt-0">
                     <ThemeToggle />
-                    <div className="text-5xl font-bold text-brand-primary select-none pointer-events-none uppercase hidden md:block">
+                    <div className="text-5xl font-bold text-brand-primary dark:text-[#F95E4A] select-none pointer-events-none uppercase hidden md:block">
                         R7
                     </div>
                 </div>
@@ -52,7 +48,7 @@ export default function Header() {
                             href={link.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 text-xs font-medium text-brand-link bg-surface dark:bg-brand-dark/50 border border-brand-link/30 rounded hover:bg-brand-link hover:text-white transition-all duration-200 shadow-sm"
+                            className="px-3 py-1.5 text-xs font-medium bg-brand-link text-white border border-brand-link rounded hover:bg-white hover:text-brand-link dark:hover:bg-black transition-all duration-200 shadow-sm"
                         >
                             {link.label}
                         </a>
