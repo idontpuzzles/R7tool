@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R7tool User Guide</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FB8429;
+            --secondary: #007981;
+            --dark: #0F3133;
+            --accent: #0C9ED9;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #333;
+            --text-dim: #666;
+            --border: #e0e0e0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--dark), var(--secondary));
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            margin: 10px 0 0;
+            opacity: 0.9;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        nav.toc {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        nav.toc h2 {
+            margin-top: 0;
+            color: var(--dark);
+            font-size: 1.2rem;
+        }
+
+        nav.toc ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        nav.toc a {
+            color: var(--secondary);
+            text-decoration: none;
+            display: block;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        nav.toc a:hover {
+            background: rgba(0, 121, 129, 0.1);
+        }
+
+        section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        section h2 {
+            color: var(--dark);
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        section h3 {
+            color: var(--secondary);
+            margin-top: 25px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .feature-card h4 {
+            margin: 0 0 10px;
+            color: var(--dark);
+        }
+
+        .feature-card p {
+            margin: 0;
+            font-size: 0.95rem;
+            color: var(--text-dim);
+        }
+
+        .step {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            background: var(--secondary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-content strong {
+            color: var(--dark);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--dark);
+            color: white;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        code {
+            background: #e8e8eb;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .tip {
+            background: #e7f5ff;
+            border-left: 4px solid var(--accent);
+            padding: 15px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+
+        .tip strong {
+            color: var(--accent);
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+
+        .kbd {
+            display: inline-block;
+            background: #333;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>R7TOOL USER GUIDE</h1>
+        <p>R7 Card Augment SOW Generator - Complete Documentation</p>
+    </header>
+
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to R7tool</a>
+
+        <nav class="toc">
+            <h2>📚 Table of Contents</h2>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#getting-started">Getting Started</a></li>
+                <li><a href="#locations">Managing Locations</a></li>
+                <li><a href="#shelves">Configuring Shelves</a></li>
+                <li><a href="#slots">Slot Configuration</a></li>
+                <li><a href="#mirroring">Mirroring Cards</a></li>
+                <li><a href="#export">Exporting BOM</a></li>
+                <li><a href="#save-load">Save & Load</a></li>
+                <li><a href="#tips">Tips & Tricks</a></li>
+            </ul>
+        </nav>
+
+        <section id="overview">
+            <h2>🎯 Overview</h2>
+            <p>This is a web-based configuration tool for planning ADVA R7 card installations. It generates a
+                Scope of Work (SOW) in plain text, and the Bill of Materials (BOM) in an Excel spreadsheet for Netbuild
+                projects.
+            </p>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>📍 Multi-Location</h4>
+                    <p>Configure up to 10 locations with multiple shelves each</p>
+                </div>
+                <div class="feature-card">
+                    <h4>📋 SOW Generation</h4>
+                    <p>Auto-generates copy-paste ready SOW text</p>
+                </div>
+                <div class="feature-card">
+                    <h4>📊 BOM Export</h4>
+                    <p>Exports formatted Excel spreadsheet</p>
+                </div>
+                <div class="feature-card">
+                    <h4>💾 Save & Load</h4>
+                    <p>Save configurations for often augmented locations</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔄 Mirror Cards</h4>
+                    <p>Copy configurations between locations</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🌙 Dark Mode</h4>
+                    <p>Toggle between light and dark themes</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="getting-started">
+            <h2>🚀 Getting Started</h2>
+
+            <div class="step">
+                <div class="step-num">1</div>
+                <div class="step-content">
+                    <strong>Enter Netbuild #</strong><br>
+                    The Netbuild number appears in your exported BOM filename and documentation.
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-num">2</div>
+                <div class="step-content">
+                    <strong>Set Number of Locations</strong><br>
+                    Select how many sites you are augmenting. (1-10 locations).
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-num">3</div>
+                <div class="step-content">
+                    <strong>Configure Each Location</strong><br>
+                    For each location, enter the CLLI, select the number of shelves, and configure the slots.
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-num">4</div>
+                <div class="step-content">
+                    <strong>Export Your Work</strong><br>
+                    Generate the BOM spreadsheet and copy SOW text for each location.
+                </div>
+            </div>
+        </section>
+
+        <section id="locations">
+            <h2>📍 Managing Locations</h2>
+
+            <h3>Adding Locations</h3>
+            <p>Use the "Number of Locations" dropdown at the top to add more locations. Each location can have its own
+                CLLI and multiple shelves.</p>
+
+            <h3>CLLI Code</h3>
+            <p>Enter CLLI code for each site. This appears in the SOW and BOM outputs.</p>
+
+            <div class="tip">
+                <strong>💡 Tip:</strong> The CLLI is used in the save filename. If you save with two locations
+                configured as ATLNGAPH and CHCGILNT, the file will be named
+                <code>R7_Config_ATLNGAPH_CHCGILNT.json</code>
+            </div>
+        </section>
+
+        <section id="shelves">
+            <h2>🗄️ Configuring Shelves</h2>
+
+            <h3>Adding Shelves</h3>
+            <p>Each location can have 1-10 shelves. Use the "Shelves" dropdown within each location to add more.</p>
+
+            <h3>Shelf Settings</h3>
+            <table>
+                <tr>
+                    <th>Field</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td><strong>Shelf #</strong></td>
+                    <td>The shelf identifier (this is used in the SOW output)</td>
+                </tr>
+                <tr>
+                    <td><strong>Shelf Size</strong></td>
+                    <td>Choose 1HU, 3HU, 7HU, 9HU, or 12HU. This determines available slots.</td>
+                </tr>
+            </table>
+
+            <h3>Shelf Sizes</h3>
+            <table>
+                <tr>
+                    <th>Size</th>
+                    <th>Card Slots</th>
+                    <th>Notes</th>
+                </tr>
+                <tr>
+                    <td>1HU</td>
+                    <td>2</td>
+                    <td>2-slot Compact Shelf</td>
+                </tr>
+                <tr>
+                    <td>3HU</td>
+                    <td>4</td>
+                    <td>4-slot HD Shelf</td>
+                </tr>
+                <tr>
+                    <td>7HU</td>
+                    <td>16</td>
+                    <td>Standard shelf</td>
+                </tr>
+                <tr>
+                    <td>9HU</td>
+                    <td>16</td>
+                    <td>Standard Shelf with 100G Support</td>
+                </tr>
+                <tr>
+                    <td>12HU</td>
+                    <td>20</td>
+                    <td>20-Slot HD shelf</td>
+                </tr>
+            </table>
+        </section>
+
+        <section id="slots">
+            <h2>🔧 Slot Configuration</h2>
+
+            <h3>Opening Slot Config</h3>
+            <p>Click on any slot in the shelf diagram to open the configuration modal.</p>
+
+            <h3>Configuration Options</h3>
+            <table>
+                <tr>
+                    <th>Option</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td><strong>Card Type</strong></td>
+                    <td>Select the transponder card to install</td>
+                </tr>
+                <tr>
+                    <td><strong>Card Mode</strong></td>
+                    <td>Operating mode (2TRANS, MUXW, etc.) - varies by card</td>
+                </tr>
+                <tr>
+                    <td><strong>Network Optics</strong></td>
+                    <td>Configure NE/NW optics with channel and filter shelf</td>
+                </tr>
+                <tr>
+                    <td><strong>Client Optics</strong></td>
+                    <td>Select client-side optics based on card type</td>
+                </tr>
+                <tr>
+                    <td><strong>DECOM</strong></td>
+                    <td>Mark card for decommissioning (removal)</td>
+                </tr>
+                <tr>
+                    <td><strong>Optics Only</strong></td>
+                    <td>Card exists, only adding optics</td>
+                </tr>
+            </table>
+
+            <h3>Two-Slot Cards</h3>
+            <p>Some cards (16TCC, 10TCE, WCC-100G) require two adjacent slots. When you place these cards, the adjacent
+                slot is automatically reserved.</p>
+
+            <div class="warning">
+                <strong>⚠️ Note:</strong> Two-slot cards cannot be placed if the adjacent slot is already occupied or
+                doesn't exist.
+            </div>
+        </section>
+
+        <section id="mirroring">
+            <h2>🔄 Mirroring Cards</h2>
+
+            <p>When configuring Location 2+, you can mirror card configurations from Location 1.</p>
+
+            <h3>How to Mirror</h3>
+            <div class="step">
+                <div class="step-num">1</div>
+                <div class="step-content">
+                    <strong>Configure Location 1 first</strong><br>
+                    Set up all cards and optics for your first location.
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <div class="step-content">
+                    <strong>Open a slot in Location 2+</strong><br>
+                    The modal will show a "Mirror Configuration from Location 1" dropdown.
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <div class="step-content">
+                    <strong>Select a configuration to mirror</strong><br>
+                    Choose from the available slot configs in Location 1.
+                </div>
+            </div>
+
+            <div class="tip">
+                <strong>💡 Filter Shelf Auto-Flip:</strong> When mirroring, the Filter Shelf selection is automatically
+                flipped (East ↔ West) since the remote location typically has the opposite orientation.
+            </div>
+        </section>
+
+        <section id="export">
+            <h2>📊 Exporting BOM</h2>
+
+            <h3>Export Process</h3>
+            <p>Click the <strong>"Export BOM (.xlsx)"</strong> button to generate an Excel spreadsheet with all
+                configured cards and optics.</p>
+
+            <h3>Validation</h3>
+            <p>Before exporting, the tool checks for missing required fields:</p>
+            <ul>
+                <li>Netbuild #</li>
+                <li>CLLI (per location)</li>
+                <li>Shelf # (per shelf)</li>
+                <li>Shelf Size (per shelf)</li>
+            </ul>
+
+            <p>If any fields are missing, you'll see a warning listing them. You can choose to continue anyway or go
+                back to fill them in.</p>
+
+            <h3>SOW Output</h3>
+            <p>Below your shelf configurations, you'll see generated SOW text for each location. Click <strong>"Copy
+                    Location X"</strong> to copy the text to your clipboard.</p>
+        </section>
+
+        <section id="save-load">
+            <h2>💾 Save & Load Configurations</h2>
+
+            <h3>Saving</h3>
+            <p>Click the <strong>"💾 Save"</strong> button to download your current configuration as a JSON file.</p>
+            <ul>
+                <li>Filename is based on your CLLI codes</li>
+                <li>Includes timestamp and version info</li>
+                <li>Saves all locations, shelves, and slot configs</li>
+            </ul>
+
+            <h3>Loading</h3>
+            <p>Click the <strong>"📂 Load"</strong> button to restore a previously saved configuration.</p>
+            <ul>
+                <li>Select any <code>.json</code> file created by R7tool</li>
+                <li>All settings are restored including Netbuild #</li>
+                <li>Shows original save date in confirmation</li>
+            </ul>
+
+            <div class="tip">
+                <strong>💡 Tip:</strong> Use Save/Load to create templates for common configurations, or to hand off
+                work to a colleague.
+            </div>
+        </section>
+
+
+        <section id="tips">
+            <h2>💡 Tips & Tricks</h2>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h4>🌙 Dark Mode</h4>
+                    <p>Click the sun/moon icon in the header to toggle themes. Your preference is saved.</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔗 Quick Links</h4>
+                    <p>The header contains links to R7 Power, Wiki, PRO 2.0, and other useful tools.</p>
+                </div>
+                <div class="feature-card">
+                    <h4>⌨️ Keyboard</h4>
+                    <p>Use Tab to navigate between fields. Enter submits forms.</p>
+                </div>
+            </div>
+
+            <h3>Workflow Recommendations</h3>
+            <ol>
+                <li>Start by configuring Location 1 completely</li>
+                <li>Use mirroring for Location 2+ to save time</li>
+                <li>Export BOM once all locations are configured</li>
+                <li>Copy SOW text for each location separately</li>
+            </ol>
+        </section>
+    </div>
+
+    <footer>
+        <p>R7tool User Guide • Version 1.0</p>
+    </footer>
+</body>
+
+</html>

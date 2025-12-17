@@ -2,6 +2,7 @@ import React from 'react';
 import ThemeToggle from './ThemeToggle';
 
 const links = [
+    { label: "📚 User Guide", url: "user-guide.html" },
     { label: "R7 Power", url: "http://gtoetools-prod/r7_power/" },
     { label: "R7 Wiki LLD", url: "https://wiki.level3.com/wiki/ADVA_FSP_3000R7_Low_Level_Design" },
     { label: "n3d", url: "https://n3d/" },
