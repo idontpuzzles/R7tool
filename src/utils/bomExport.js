@@ -1,7 +1,10 @@
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
-import { bomDatabase } from '../data/r7Data';
+import { bomDatabase as fallbackDatabase } from '../data/r7Data';
 
-export async function exportBOM(locations, netbuildId = '') {
+export async function exportBOM(locations, netbuildId = '', externalBomDatabase = null) {
+    // Use external BOM if provided, otherwise fallback
+    const bomDatabase = externalBomDatabase || fallbackDatabase;
+
     try {
         // Debug/Safety check for library load
         if (!ExcelJS) {

@@ -5,6 +5,7 @@ import ChangelogModal from './components/ChangelogModal';
 import LocationForm from './components/LocationForm';
 import SOWOutput from './components/SOWOutput';
 import { exportBOM } from './utils/bomExport';
+import { loadExternalBom, getBomDatabase } from './utils/bomLoader';
 import { generateSOW } from './utils/sowGenerator';
 
 const defaultLocationData = {
@@ -21,6 +22,21 @@ function App() {
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [netbuildNum, setNetbuildNum] = useState('');
+  const [bomDatabase, setBomDatabase] = useState(null);
+  const [bomLoading, setBomLoading] = useState(true);
+
+  // Load external BOM on startup
+  useEffect(() => {
+    loadExternalBom()
+      .then(bom => {
+        setBomDatabase(bom);
+        setBomLoading(false);
+      })
+      .catch(() => {
+        setBomDatabase(getBomDatabase());
+        setBomLoading(false);
+      });
+  }, []);
 
   // When numLocations changes, ensure we have data for all locations up to that number
   useEffect(() => {
@@ -93,7 +109,7 @@ function App() {
       if (!proceed) return;
     }
 
-    exportBOM(locations, netbuildNum);
+    exportBOM(locations, netbuildNum, bomDatabase);
   };
 
   const { sow, templates, locationOutputs } = generateSOW(locations);
