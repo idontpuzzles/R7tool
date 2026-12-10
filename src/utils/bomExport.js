@@ -1,91 +1,218 @@
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
-import { bomDatabase as fallbackDatabase } from '../data/r7Data';
+import {
+    bomDatabase as fallbackDatabase,
+    is10TCECard,
+    normalizeOpticKey,
+    normalizeTceClientOptics
+} from '../data/r7Data';
+import { BOM_CATEGORY_PRIORITY } from '../data/shelfCatalog';
+import { lookupBomEntry } from './bomLoader';
+import {
+    getLocationShelfContext,
+    computeShelfHardware,
+    computeLocationOscItems
+} from './shelfBomEngine';
 
-export async function exportBOM(locations, netbuildId = '', externalBomDatabase = null) {
+export function tallyBOM(locations = {}, externalBomDatabase = null, activeNumLocations = null) {
+    const bomDatabase = externalBomDatabase || fallbackDatabase;
+    const bomTally = {};
+    const blockingNotices = [];
+    const reviewNotices = [];
+
+    const numLocations = activeNumLocations ?? Math.min(
+        10,
+        Math.max(0, ...Object.keys(locations || {}).map(Number).filter(n => !Number.isNaN(n)))
+    );
+
+    const locationHeaders = [];
+    for (let i = 1; i <= numLocations; i++) {
+        const locationData = locations[i];
+        if (!locationData) {
+            locationHeaders[i - 1] = `Location ${i}`;
+            continue;
+        }
+
+        const locationName = locationData.clli?.trim() || `Location ${i}`;
+        locationHeaders[i - 1] = locationName;
+
+        const addResolved = (key, partEntry, qty = 1) => {
+            if (!key || !partEntry || !qty) return;
+            if (!bomTally[key]) {
+                bomTally[key] = {
+                    part: {
+                        category: partEntry.category,
+                        description: partEntry.description || '',
+                        partNumber: partEntry.partNumber != null ? String(partEntry.partNumber) : 'TBD',
+                        sap: partEntry.sap != null ? String(partEntry.sap) : 'TBD',
+                        price: partEntry.price,
+                        priceStatus: partEntry.priceStatus || (partEntry.price == null ? 'TBD' : (partEntry.price === 0 ? 'ZERO_UNPRICED' : 'CURRENT')),
+                        installLocation: partEntry.installLocation || '',
+                        note: partEntry.note || ''
+                    },
+                    locations: {}
+                };
+            }
+            bomTally[key].locations[i] = (bomTally[key].locations[i] || 0) + qty;
+        };
+
+        const add = (part, qty = 1) => {
+            if (!part || !qty) return;
+            const canonicalKey = normalizeOpticKey(part);
+            if (!bomTally[canonicalKey]) {
+                const dbEntry = lookupBomEntry(bomDatabase, canonicalKey);
+                if (!dbEntry) return; // Unknown part
+                bomTally[canonicalKey] = {
+                    part: {
+                        ...dbEntry,
+                        partNumber: dbEntry.partNumber != null ? String(dbEntry.partNumber) : 'TBD',
+                        sap: dbEntry.sap != null ? String(dbEntry.sap) : 'TBD'
+                    },
+                    locations: {}
+                };
+            }
+            bomTally[canonicalKey].locations[i] = (bomTally[canonicalKey].locations[i] || 0) + qty;
+        };
+
+        const locCtx = getLocationShelfContext(locationData);
+        const numShelves = locationData.numShelves || (locationData.shelves ? Object.keys(locationData.shelves).length : 0);
+
+        for (let sIdx = 1; sIdx <= numShelves; sIdx++) {
+            const sid = sIdx.toString();
+            const shelf = locationData.shelves?.[sid];
+            if (!shelf || !shelf.size) continue;
+
+            const shelfLabel = shelf.shelfNum?.trim() || sid;
+            const hwResult = computeShelfHardware(shelf, sid, locCtx, bomDatabase);
+
+            hwResult.notices.forEach(notice => {
+                const msg = `Shelf ${shelfLabel} (${locationName}): ${notice.text}`;
+                if (notice.level === 'block') {
+                    blockingNotices.push(msg);
+                } else if (notice.level === 'warn') {
+                    reviewNotices.push(msg);
+                }
+            });
+
+            if (shelf.isNewShelf) {
+                hwResult.items.forEach(item => {
+                    addResolved(item.itemKey, item, item.qty);
+                });
+            }
+
+            if (!shelf.slots) continue;
+
+            Object.values(shelf.slots).forEach(data => {
+                if (!data || data.occupiedBy) return;
+                if (!data.cardType || data.cardType.startsWith('(Occupied')) return;
+                if (data.isDecom) return;
+
+                if (!data.isOpticsOnly) add(data.cardType, 1);
+
+                // Logic for optics
+                if (is10TCECard(data.cardType)) {
+                    const net = data.optics?.[0]?.networkOptic;
+                    if (net) add(net, 1);
+                    normalizeTceClientOptics(data).forEach(opt => {
+                        if (opt) add(opt, 1);
+                    });
+                } else if (data.cardType === '16TCC-PCN-4GUS+10G') {
+                    (data.optics || []).forEach(port => {
+                        if (port.networkOptic) add(port.networkOptic, 1);
+                        if (port.clientOptic && port.clientOpticQty) {
+                            add(port.clientOptic, parseInt(port.clientOpticQty, 10));
+                        }
+                    });
+                } else if (data.cardType === 'MA-B5LT') {
+                    const net = data.optics?.[0]?.networkOptic;
+                    if (net) add(net, 1);
+                    (data.hdClientOptics || []).forEach(opt => {
+                        if (opt) add(opt, 1);
+                    });
+                } else {
+                    (data.optics || []).forEach(port => {
+                        if (port.networkOptic) add(port.networkOptic, 1);
+                        if (port.clientOptic) add(port.clientOptic, 1);
+                    });
+                }
+            });
+        }
+
+        // Location-level NE Out-of-Band OSC hardware (once per NE)
+        const oscItems = computeLocationOscItems(locationData, locCtx, bomDatabase);
+        oscItems.forEach(item => {
+            addResolved(item.itemKey, item, item.qty);
+        });
+    }
+
+    const locationsWithParts = [];
+    for (let i = 1; i <= numLocations; i++) {
+        const hasParts = Object.values(bomTally).some(entry => entry.locations[i] > 0);
+        if (hasParts) {
+            locationsWithParts.push(i);
+        }
+    }
+
+    const sortedKeys = Object.keys(bomTally).sort((a, b) => {
+        const catA = bomTally[a].part.category || '';
+        const catB = bomTally[b].part.category || '';
+        const prioA = BOM_CATEGORY_PRIORITY[catA] ?? 99;
+        const prioB = BOM_CATEGORY_PRIORITY[catB] ?? 99;
+        if (prioA !== prioB) return prioA - prioB;
+        const catCmp = catA.localeCompare(catB);
+        return catCmp !== 0 ? catCmp : a.localeCompare(b);
+    });
+
+    let subtotal = 0;
+    let hasTbd = false;
+    sortedKeys.forEach(key => {
+        const entry = bomTally[key];
+        const totalQty = locationsWithParts.reduce((sum, locIdx) => sum + (entry.locations[locIdx] || 0), 0);
+        if (entry.part.price == null) {
+            hasTbd = true;
+        } else {
+            subtotal += totalQty * entry.part.price;
+        }
+    });
+
+    return {
+        bomTally,
+        sortedKeys,
+        locationHeaders,
+        locationsWithParts,
+        numLocations,
+        subtotal,
+        hasTbd,
+        blockingNotices,
+        reviewNotices
+    };
+}
+
+export async function exportBOM(locations, netbuildId = '', externalBomDatabase = null, activeNumLocations = null, options = {}) {
+    const { includeTax = true } = options;
     // Use external BOM if provided, otherwise fallback
     const bomDatabase = externalBomDatabase || fallbackDatabase;
 
     try {
         // Debug/Safety check for library load
         if (!ExcelJS) {
-            alert('Critical Error: ExcelJS library failed to load.');
+            if (typeof alert === 'function') alert('Critical Error: ExcelJS library failed to load.');
             return;
         }
 
-        // Logic to tally parts
-        let bomTally = {};
-        const numLocations = 10;
-        const locationHeaders = []; // index 0..9
+        const {
+            bomTally,
+            sortedKeys,
+            locationHeaders,
+            locationsWithParts,
+            numLocations,
+            hasTbd
+        } = tallyBOM(locations, bomDatabase, activeNumLocations);
 
-        for (let i = 1; i <= numLocations; i++) {
-            const locationData = locations[i];
-            if (!locationData) {
-                locationHeaders[i - 1] = `Location ${i}`;
-                continue;
+        if (sortedKeys.length === 0) {
+            if (typeof alert === 'function') {
+                alert('No installable shelves, cards, or optics found to export. (Decommissioned items are excluded from the BOM.)');
             }
-
-            const locationName = locationData.clli || `Location ${i}`;
-            locationHeaders[i - 1] = locationName;
-
-            const shelves = locationData.shelves
-                ? Object.values(locationData.shelves).filter(s => s && s.slots && s.size)
-                : [];
-
-            shelves.forEach(shelf => {
-                Object.values(shelf.slots).forEach(data => {
-                    if (data.occupiedBy) return;
-                    if (!data.cardType) return;
-
-                    // Helper to add
-                    const add = (part, qty = 1) => {
-                        if (!bomTally[part]) {
-                            // Look up in database
-                            const dbEntry = bomDatabase[part];
-                            if (!dbEntry) return; // Unknown part
-                            bomTally[part] = { part: dbEntry, locations: {} };
-                        }
-                        bomTally[part].locations[i] = (bomTally[part].locations[i] || 0) + qty;
-                    };
-
-                    if (!data.isOpticsOnly) add(data.cardType, 1);
-
-                    // Logic for optics
-                    if (data.cardType === '10TCE-PCN-16GU+100G') {
-                        const net = data.optics?.[0]?.networkOptic;
-                        if (net) add(net, 1);
-                        if (data.clientOptic && data.numClientOptics) {
-                            add(data.clientOptic, parseInt(data.numClientOptics));
-                        }
-                    } else if (data.cardType === '16TCC-PCN-4GUS+10G') {
-                        (data.optics || []).forEach(port => {
-                            if (port.networkOptic) add(port.networkOptic, 1);
-                            if (port.clientOptic && port.clientOpticQty) {
-                                add(port.clientOptic, parseInt(port.clientOpticQty));
-                            }
-                        });
-                    } else if (data.cardType === 'MA-B5LT') {
-                        const net = data.optics?.[0]?.networkOptic;
-                        if (net) add(net, 1);
-                        (data.hdClientOptics || []).forEach(opt => {
-                            if (opt) add(opt, 1);
-                        });
-                    } else {
-                        (data.optics || []).forEach(port => {
-                            if (port.networkOptic) add(port.networkOptic, 1);
-                            if (port.clientOptic) add(port.clientOptic, 1);
-                        });
-                    }
-                });
-            });
-        }
-
-        // Determine which locations actually have parts
-        const locationsWithParts = [];
-        for (let i = 1; i <= numLocations; i++) {
-            const hasParts = Object.values(bomTally).some(entry => entry.locations[i] > 0);
-            if (hasParts) {
-                locationsWithParts.push(i);
-            }
+            return;
         }
 
         // --- ExcelJS Logic ---
@@ -100,15 +227,12 @@ export async function exportBOM(locations, netbuildId = '', externalBomDatabase 
         const worksheet = workbook.addWorksheet('BOM');
 
         // Define Columns
-        // Width map: 7px approx per char.
-        // A=71 (10), B=260 (37), C=340 (48), D=110 (15), E=100 (14), F=100 (14)
-        // Locs=100 (14), TotQty=110 (15), TotPrice=200 (28)
         const columns = [
-            { header: 'Category', key: 'cat', width: 10 },
+            { header: 'Category', key: 'cat', width: 13 },
             { header: 'Component Name', key: 'name', width: 37 },
             { header: 'Description', key: 'desc', width: 48 },
-            { header: 'Part Number', key: 'part', width: 15 },
-            { header: 'Lumen SAP#', key: 'sap', width: 14 },
+            { header: 'Part Number', key: 'part', width: 16, style: { numFmt: '@' } },
+            { header: 'Lumen SAP#', key: 'sap', width: 14, style: { numFmt: '@' } },
             { header: 'Item Price', key: 'price', width: 14, style: { numFmt: '$#,##0.00' } },
         ];
 
@@ -135,26 +259,24 @@ export async function exportBOM(locations, netbuildId = '', externalBomDatabase 
             };
         });
 
-        // Populate Data
-        const sortedKeys = Object.keys(bomTally).sort((a, b) => {
-            const catA = bomTally[a].part.category || "";
-            const catB = bomTally[b].part.category || "";
-            return catA.localeCompare(catB);
-        });
-
         let grandTotal = 0;
 
         sortedKeys.forEach((partName, index) => {
             const entry = bomTally[partName];
 
             let totalQty = 0;
+            const isTbdPrice = entry.part.price == null;
+            const rowDesc = entry.part.installLocation
+                ? `${entry.part.description} [Install in ${entry.part.installLocation}]`
+                : entry.part.description;
+
             const rowData = {
                 cat: entry.part.category,
                 name: partName,
-                desc: entry.part.description,
-                part: entry.part.partNumber,
-                sap: entry.part.sap,
-                price: entry.part.price
+                desc: rowDesc,
+                part: String(entry.part.partNumber ?? 'TBD'),
+                sap: String(entry.part.sap ?? 'TBD'),
+                price: isTbdPrice ? 'TBD' : entry.part.price
             };
 
             locationsWithParts.forEach(i => {
@@ -164,11 +286,23 @@ export async function exportBOM(locations, netbuildId = '', externalBomDatabase 
             });
 
             rowData.totQty = totalQty;
-            const totalPrice = totalQty * entry.part.price;
-            rowData.totPrice = totalPrice;
-            grandTotal += totalPrice;
+            if (isTbdPrice) {
+                rowData.totPrice = 'TBD';
+            } else {
+                const totalPrice = totalQty * entry.part.price;
+                rowData.totPrice = totalPrice;
+                grandTotal += totalPrice;
+            }
 
             const row = worksheet.addRow(rowData);
+
+            // Force text formatting for leading-zero part/SAP strings and TBD price cells
+            row.getCell('part').numFmt = '@';
+            row.getCell('sap').numFmt = '@';
+            if (isTbdPrice) {
+                row.getCell('price').numFmt = '@';
+                row.getCell('totPrice').numFmt = '@';
+            }
 
             // Zebra Striping: Light Blue (#D9E1F2) on Even indices (0, 2...)
             if (index % 2 === 0) {
@@ -184,8 +318,9 @@ export async function exportBOM(locations, netbuildId = '', externalBomDatabase 
 
         // Totals Calculations
         const taxRate = 0.095;
-        const taxAmount = grandTotal * taxRate;
+        const taxAmount = includeTax ? grandTotal * taxRate : 0;
         const finalTotal = grandTotal + taxAmount;
+        const tbdSuffix = hasTbd ? ' (Excludes TBD items)' : '';
 
         // Add Spacer Row
         worksheet.addRow([]);
@@ -199,31 +334,33 @@ export async function exportBOM(locations, netbuildId = '', externalBomDatabase 
         const subRow = worksheet.addRow([]);
         subRow.getCell(priceColIndex).value = grandTotal;
         subRow.getCell(priceColIndex).font = { bold: true };
-        subRow.getCell(labelColIndex).value = 'Total';
+        subRow.getCell(labelColIndex).value = `${includeTax ? 'Subtotal' : 'Total'}${tbdSuffix}`;
         subRow.getCell(labelColIndex).font = { bold: true };
         subRow.getCell(labelColIndex).alignment = { horizontal: 'right' };
 
-        // Use worksheet.mergeCells for reliability
         worksheet.mergeCells(subRow.number, 1, subRow.number, labelColIndex);
 
-        // Tax
-        const taxRow = worksheet.addRow([]);
-        taxRow.getCell(priceColIndex).value = taxAmount;
-        taxRow.getCell(priceColIndex).font = { bold: true };
-        taxRow.getCell(labelColIndex).value = 'Tax and Shipping (9.5%)';
-        taxRow.getCell(labelColIndex).font = { bold: true };
-        taxRow.getCell(labelColIndex).alignment = { horizontal: 'right' };
+        // Optional Tax
+        if (includeTax) {
+            const taxRow = worksheet.addRow([]);
+            taxRow.getCell(priceColIndex).value = taxAmount;
+            taxRow.getCell(priceColIndex).font = { bold: true };
+            taxRow.getCell(labelColIndex).value = 'Tax and Shipping (9.5%)';
+            taxRow.getCell(labelColIndex).font = { bold: true };
+            taxRow.getCell(labelColIndex).alignment = { horizontal: 'right' };
 
-        worksheet.mergeCells(taxRow.number, 1, taxRow.number, labelColIndex);
+            worksheet.mergeCells(taxRow.number, 1, taxRow.number, labelColIndex);
+        }
 
         // Final Total - Highlighted
         const finalRow = worksheet.addRow([]);
         const finalPriceCell = finalRow.getCell(priceColIndex);
         const finalLabelCell = finalRow.getCell(labelColIndex);
-        const finalQtyCell = finalRow.getCell(priceColIndex - 1); // The empty cell in between
+        const finalQtyCell = finalRow.getCell(priceColIndex - 1);
+        const finalLabelText = `FINAL TOTAL${tbdSuffix}`;
 
         finalPriceCell.value = finalTotal;
-        finalLabelCell.value = 'FINAL TOTAL';
+        finalLabelCell.value = finalLabelText;
 
         // Apply Yellow Highlight and Borders
         const highlightStyle = {
@@ -232,31 +369,26 @@ export async function exportBOM(locations, netbuildId = '', externalBomDatabase 
             border: { top: { style: 'medium' }, bottom: { style: 'medium' } }
         };
 
-        // Label Cell Styling
         finalLabelCell.style = {
             ...highlightStyle,
             alignment: { horizontal: 'right' },
             border: { ...highlightStyle.border, left: { style: 'medium' } }
         };
 
-        // Left merge
         worksheet.mergeCells(finalRow.number, 1, finalRow.number, labelColIndex);
-        // Re-apply style to the merged cell's master
         const mergedLabel = finalRow.getCell(1);
-        mergedLabel.value = 'FINAL TOTAL';
+        mergedLabel.value = finalLabelText;
         mergedLabel.style = {
             ...highlightStyle,
             alignment: { horizontal: 'right' },
             border: { ...highlightStyle.border, left: { style: 'medium' } }
         };
 
-        // Middle Cell (Qty col) styling (Yellow background)
         finalQtyCell.style = {
             ...highlightStyle,
             border: { ...highlightStyle.border }
         };
 
-        // Price Cell Styling
         finalPriceCell.style = {
             ...highlightStyle,
             numFmt: '$#,##0.00',

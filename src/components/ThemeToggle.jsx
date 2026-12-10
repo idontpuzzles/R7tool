@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 
 export default function ThemeToggle() {
-    const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+    const [theme, setTheme] = useState(() => {
+        try {
+            return localStorage.getItem('theme') || 'dark';
+        } catch {
+            return 'dark';
+        }
+    });
 
     useEffect(() => {
         if (theme === 'dark') {
@@ -9,7 +15,11 @@ export default function ThemeToggle() {
         } else {
             document.documentElement.classList.remove('dark');
         }
-        localStorage.setItem('theme', theme);
+        try {
+            localStorage.setItem('theme', theme);
+        } catch {
+            // Ignore storage restrictions in sandboxed/file previews
+        }
     }, [theme]);
 
     const toggleTheme = () => {

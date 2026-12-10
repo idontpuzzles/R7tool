@@ -23,7 +23,7 @@ export default function Header() {
                 <div className="flex-1">
                     <div className="flex items-center space-x-4">
                         <h1 className="text-3xl font-bold text-text-main tracking-tight uppercase text-gradient-animate relative z-10">
-                            R7 Card Augment SOW Generator
+                            R7 Shelf &amp; Card SOW Generator
                         </h1>
                     </div>
 

@@ -1,277 +1,395 @@
 import React from 'react';
-import { shelfDefinitions } from '../data/r7Data';
+import { shelfDefinitions, isPassiveShelf, isCommonCard, isAmplifierCard, isDcmCard } from '../data/r7Data';
+import { shelfLayouts, cardImages } from '../data/shelfLayouts';
 import clsx from 'clsx';
 
-export default function ShelfDiagram({ size, shelfLetter, slotsData, onSlotClick }) {
+function getModuleColorClass(cardName, isDecom) {
+    if (isDecom) {
+        return 'bg-gradient-to-b from-[#DC2626] to-[#991B1B] hover:from-[#EF4444] hover:to-[#B91C1C] border border-[#7F1D1D] text-white';
+    }
+    if (isCommonCard(cardName)) {
+        return 'bg-gradient-to-b from-[#0F766E] to-[#115E59] hover:from-[#14B8A6] hover:to-[#0F766E] border border-[#134E4A] text-white';
+    }
+    if (isAmplifierCard(cardName)) {
+        return 'bg-gradient-to-b from-[#6D28D9] to-[#4C1D95] hover:from-[#7C3AED] hover:to-[#5B21B6] border border-[#3B0764] text-white';
+    }
+    if (isDcmCard(cardName)) {
+        return 'bg-gradient-to-b from-[#475569] to-[#334155] hover:from-[#64748B] hover:to-[#475569] border border-[#1E293B] text-white';
+    }
+    return 'bg-gradient-to-b from-[#1E6CE0] to-[#1346A8] hover:from-[#257AF0] hover:to-[#1854C4] border border-[#0D2F73] text-white';
+}
+
+export default function ShelfDiagram({ size, slotsData = {}, isNewShelf = false, onSlotClick }) {
     if (!size || !shelfDefinitions[size]) return null;
 
-    const renderSlot = (slotId, additionalClasses = '', style = {}, textConfig = {}) => {
-        const cardData = slotsData[slotId];
-        const cardName = cardData ? (cardData.cardType || '') : '';
-        const isConfigured = !!cardName;
-        const isOccupied = cardName && cardName.startsWith && cardName.startsWith('(Occupied');
+    if (isPassiveShelf(size) && !shelfLayouts[size]) {
+        const passiveSlotRows = [
+            ['2', '4'],
+            ['1', '3']
+        ];
 
-        // Display Name: Remove "Occupied..." text for the blocker, keep real name for card
-        const displayName = isOccupied ? '' : cardName;
+        const renderPassiveSlot = (slotId) => {
+            const cardData = slotsData[slotId];
+            const cardName = cardData ? (cardData.cardType || '') : '';
+            const isConfigured = Boolean(cardName);
+            const isDecom = Boolean(cardData?.isDecom);
+            const cardImage = isConfigured ? cardImages[cardName] : null;
+            const slotTitle = isConfigured
+                ? `${cardName}${isDecom ? ' [DECOM]' : ''} — Slot ${slotId}`
+                : `Slot ${slotId}`;
 
-        const { orientation = 'auto', textSize = 'text-[10px]' } = textConfig;
+            const handleKeyDown = (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSlotClick(slotId);
+                }
+            };
 
-        // Auto-rotation logic: if auto and long name, rotate. If forced horizontal, don't.
-        const shouldRotate = orientation === 'vertical' || (orientation === 'auto' && displayName.length > 5);
+            if (!isConfigured) {
+                return (
+                    <div
+                        key={slotId}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={slotTitle}
+                        title={slotTitle}
+                        onClick={() => onSlotClick(slotId)}
+                        onKeyDown={handleKeyDown}
+                        className="relative h-10 bg-sky-400/25 hover:bg-sky-400/45 border border-sky-500/70 hover:border-sky-600 rounded-[2px] cursor-pointer group flex items-center justify-center transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    >
+                        <span className="bg-slate-900/80 group-hover:bg-slate-950 text-white text-xs font-bold px-2.5 py-0.5 rounded shadow-sm border border-white/60 leading-none pointer-events-none whitespace-nowrap transition-colors duration-150">
+                            Slot {slotId}
+                        </span>
+                    </div>
+                );
+            }
+
+            return (
+                <div
+                    key={slotId}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={slotTitle}
+                    title={slotTitle}
+                    onClick={() => onSlotClick(slotId)}
+                    onKeyDown={handleKeyDown}
+                    className={clsx(
+                        'relative h-10 opacity-100 rounded-[2px] cursor-pointer overflow-hidden flex items-center justify-center text-center leading-tight hover:ring-2 hover:ring-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 transition-shadow duration-150',
+                        cardImage
+                            ? clsx('bg-[#EBECEE] group', isDecom && 'ring-2 ring-inset ring-[#DC2626]')
+                            : clsx('px-2', getModuleColorClass(cardName, isDecom))
+                    )}
+                >
+                    {cardImage ? (
+                        <>
+                            <img
+                                src={cardImage.src}
+                                alt={cardName}
+                                className="block w-full h-full object-fill pointer-events-none select-none"
+                                draggable={false}
+                            />
+                            {isDecom && (
+                                <span className="pointer-events-none absolute top-1 right-1 z-10 bg-[#450A0A] text-[#FEF2F2] border border-[#FCA5A5] text-[9px] font-extrabold px-1 py-0.5 rounded-sm leading-none uppercase shadow">
+                                    DECOM
+                                </span>
+                            )}
+                            <span className="pointer-events-none absolute z-20 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 bg-slate-950 text-white border border-white/75 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-md whitespace-nowrap">
+                                {cardName}
+                            </span>
+                        </>
+                    ) : (
+                        <div className="pointer-events-none flex items-center justify-center gap-2 min-w-0">
+                            {isDecom && (
+                                <span className="bg-[#450A0A] text-[#FEF2F2] border border-[#FCA5A5] text-[9px] font-extrabold px-1 py-0.5 rounded-sm leading-none uppercase flex-none">
+                                    DECOM
+                                </span>
+                            )}
+                            <span className="font-bold text-xs tracking-tight truncate">
+                                {cardName}
+                            </span>
+                        </div>
+                    )}
+                </div>
+            );
+        };
 
         return (
+            <div className="w-full max-w-[1024px] mx-auto select-none">
+                <div className="relative flex items-stretch rounded-md border border-gray-400 dark:border-gray-600 shadow-xl shadow-black/40 bg-[#DFDFE2] overflow-hidden">
+                    {/* Left 19" Rack Ear */}
+                    <div className="w-7 sm:w-9 flex-none border-r border-gray-400 bg-[#D7D7DA] flex flex-col justify-between items-center py-2.5">
+                        <div className="w-3.5 h-2 rounded-full bg-white border border-gray-400" />
+                        <div className="w-3.5 h-2 rounded-full bg-white border border-gray-400" />
+                    </div>
+
+                    {/* Left Passive Chassis Nameplate */}
+                    <div className="w-36 sm:w-48 flex-none border-r border-gray-400 bg-[#E6E6E9] px-2.5 py-2 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-extrabold tracking-wide text-[#B91C1C]">ADVA</span>
+                            <span className="text-[10px] font-semibold text-gray-600 uppercase">Passive</span>
+                        </div>
+                        <div className="text-[11px] font-mono font-bold text-gray-800 truncate mt-0.5">
+                            SH1HU/PASSIVE/FT
+                        </div>
+                        {isNewShelf && (
+                            <span className="mt-1 self-start bg-[#059669] text-white border border-[#047857] text-[9px] font-extrabold px-1.5 py-0.5 rounded-sm leading-none uppercase">
+                                NEW
+                            </span>
+                        )}
+                    </div>
+
+                    {/* 2x2 Half-Width Traffic/Passive Bay Area */}
+                    <div className="flex-1 p-1.5 bg-[#C8C9CD] grid grid-cols-2 gap-1.5">
+                        {passiveSlotRows.flat().map((slotId) => renderPassiveSlot(slotId))}
+                    </div>
+
+                    {/* Right 19" Rack Ear */}
+                    <div className="w-7 sm:w-9 flex-none border-l border-gray-400 bg-[#D7D7DA] flex flex-col justify-between items-center py-2.5">
+                        <div className="w-3.5 h-2 rounded-full bg-white border border-gray-400" />
+                        <div className="w-3.5 h-2 rounded-full bg-white border border-gray-400" />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    const layout = shelfLayouts[size];
+    if (!layout) return null;
+
+    const isVertical = layout.orientation === 'vertical';
+    const approved4WccSlots = shelfDefinitions[size]?.cardAllowedSlots?.['4WCC-PCN-10G'];
+
+    return (
+        <div className={clsx('w-full mx-auto select-none', layout.maxWidthClass)}>
             <div
-                key={slotId}
-                className={clsx(
-                    "relative border rounded-sm cursor-pointer flex items-center justify-center p-1 text-center leading-tight font-semibold min-h-[80px]",
-                    textSize,
-                    isConfigured && !isOccupied
-                        ? "slot-configured text-white"
-                        : isOccupied
-                            ? "slot-occupied text-white/50 cursor-not-allowed"
-                            : "slot-empty text-gray-600 dark:text-gray-400",
-                    additionalClasses
-                )}
-                style={style}
-                onClick={!isOccupied ? () => onSlotClick(slotId) : undefined}
-                title={cardName || `Slot ${slotId}`}
+                className="relative w-full overflow-hidden rounded-md border border-gray-400 dark:border-gray-600 shadow-xl shadow-black/40 bg-gray-200"
+                style={{ aspectRatio: `${layout.width} / ${layout.height}` }}
             >
-                {/* Text Orientation */}
-                <span className={clsx("pointer-events-none", shouldRotate ? "[writing-mode:vertical-lr] rotate-180" : "")}>
-                    {displayName || `Slot ${slotId}`}
-                </span>
-            </div>
-        );
-    };
+                <img
+                    src={layout.image}
+                    alt={`ADVA ${size} Shelf`}
+                    className="block w-full h-full object-fill pointer-events-none select-none"
+                    draggable={false}
+                />
 
-    if (size === '1HU') {
-        const slotOptions = { orientation: 'horizontal', textSize: 'text-sm font-bold' };
-        return (
-            <div className="flex border-2 border-black bg-gray-200 select-none p-1 shadow-xl shadow-black/40 ring-1 ring-white/50 ring-offset-0">
-                {/* PSU - Full height on left */}
-                <div className="w-[120px] border-r-2 border-black flex items-center justify-center bg-white">
-                    <span className="text-sm font-bold text-black">PSU</span>
-                </div>
+                <div className="absolute inset-0">
+                    {layout.slots.map((slot) => {
+                        const cardData = slotsData[slot.id];
+                        const cardName = cardData ? (cardData.cardType || '') : '';
+                        const isOccupied = Boolean(cardName && cardName.startsWith && cardName.startsWith('(Occupied'));
 
-                {/* Slot A/B Labels Column */}
-                <div className="flex flex-col w-[180px] border-r-2 border-black">
-                    <div className="flex-1 border-b-2 border-black flex items-center justify-center bg-gray-100">
-                        <span className="text-sm font-medium text-black">Slot B</span>
-                    </div>
-                    <div className="flex-1 flex items-center justify-center bg-gray-100">
-                        <span className="text-sm font-medium text-black">Slot A</span>
-                    </div>
-                </div>
+                        // Covered by adjacent 2-slot card
+                        if (isOccupied) return null;
 
-                {/* Slots 1 & 2 Column */}
-                <div className="flex-1 flex flex-col p-1">
-                    <div className="flex-1 border-b border-gray-300 flex items-center justify-center p-1">
-                        {renderSlot('2', 'h-full w-full min-h-[35px] rounded-sm border-2 border-black', {}, slotOptions)}
-                    </div>
-                    <div className="flex-1 flex items-center justify-center p-1">
-                        {renderSlot('1', 'h-full w-full min-h-[35px] rounded-sm border-2 border-black', {}, slotOptions)}
-                    </div>
-                </div>
-            </div>
-        );
-    }
+                        const peerSlotId = shelfDefinitions[size]?.getPeerSlot?.(slot.id);
+                        const peerCardData = peerSlotId ? slotsData[peerSlotId] : null;
+                        const peerCardName = peerCardData ? (peerCardData.cardType || '') : '';
+                        const isPeerOccupiedByMe = Boolean(
+                            peerSlotId && peerCardName === `(Occupied by Slot ${slot.id})`
+                        );
+                        const nextSlot = isPeerOccupiedByMe
+                            ? layout.slots.find((s) => s.id === peerSlotId)
+                            : null;
 
-    if (size === '3HU') {
-        const slotOptions = { orientation: 'horizontal', textSize: 'text-sm font-bold' };
-        return (
-            <div className="flex border-2 border-black bg-gray-200 select-none p-1 shadow-xl shadow-black/40 ring-1 ring-white/50 ring-offset-0">
-                {/* CEM-7 - Full height on left */}
-                <div className="w-[160px] border-r-2 border-black flex items-center justify-center bg-white">
-                    <span className="text-sm font-bold text-black [writing-mode:vertical-lr] rotate-180">CEM-7</span>
-                </div>
+                        const left = nextSlot ? Math.min(slot.left, nextSlot.left) : slot.left;
+                        const top = nextSlot ? Math.min(slot.top, nextSlot.top) : slot.top;
+                        const width = nextSlot
+                            ? Math.max(slot.left + slot.width, nextSlot.left + nextSlot.width) - left
+                            : slot.width;
+                        const height = nextSlot
+                            ? Math.max(slot.top + slot.height, nextSlot.top + nextSlot.height) - top
+                            : slot.height;
 
-                {/* Center Section */}
-                <div className="flex-1 flex flex-col">
-                    {/* Empty space at top (about 2 slot heights) */}
-                    <div className="h-[70px]"></div>
+                        const isConfigured = Boolean(cardName);
+                        const isDecom = Boolean(cardData?.isDecom);
+                        const isOpticsOnly = Boolean(cardData?.isOpticsOnly);
+                        const is4WccApproved = Boolean(approved4WccSlots?.includes(slot.id));
+                        const cardImage = isConfigured ? cardImages[cardName] : null;
 
-                    {/* Slots 4, 3, 2, 1 stacked */}
-                    <div className="flex-1 flex flex-col space-y-1 px-2 py-1">
-                        {[4, 3, 2, 1].map(i => {
-                            const slotId = i.toString();
+                        const slotRangeLabel = nextSlot
+                            ? `Slots ${[parseInt(slot.id, 10), parseInt(peerSlotId, 10)].sort((a, b) => a - b).join('-')}`
+                            : `Slot ${slot.id}`;
+                        const slotTitle = isConfigured
+                            ? `${cardName}${isDecom ? ' [DECOM]' : ''}${isOpticsOnly ? ' [Optics Only]' : ''} — ${slotRangeLabel}`
+                            : `Slot ${slot.id}${is4WccApproved ? ' (4WCC Cooling Approved)' : ''}`;
+
+                        const handleKeyDown = (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onSlotClick(slot.id);
+                            }
+                        };
+
+                        if (!isConfigured) {
                             return (
-                                <div key={slotId} className="flex items-center">
-                                    <div className="flex-1">
-                                        {renderSlot(slotId, 'w-full min-h-[35px] rounded-none border-2 border-black', {}, slotOptions)}
+                                <div
+                                    key={slot.id}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-label={slotTitle}
+                                    title={slotTitle}
+                                    onClick={() => onSlotClick(slot.id)}
+                                    onKeyDown={handleKeyDown}
+                                    style={{
+                                        left: `${left}%`,
+                                        top: `${top}%`,
+                                        width: `${width}%`,
+                                        height: `${height}%`
+                                    }}
+                                    className="absolute bg-sky-400/25 hover:bg-sky-400/45 border border-sky-500/70 hover:border-sky-600 hover:z-10 cursor-pointer group flex items-center justify-center transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:z-10"
+                                >
+                                    <span
+                                        className={clsx(
+                                            'bg-slate-900/80 group-hover:bg-slate-950 text-white font-bold rounded shadow-sm border border-white/60 leading-none pointer-events-none whitespace-nowrap transition-colors duration-150',
+                                            isVertical ? 'text-[10px] sm:text-[11px] px-1 py-0.5' : 'text-xs px-2.5 py-0.5'
+                                        )}
+                                    >
+                                        {isVertical ? slot.id : `Slot ${slot.id}`}
+                                    </span>
+                                </div>
+                            );
+                        }
+
+                        // Configured card slot — 100% opaque (zero transparency)
+                        const needsRotation = Boolean(cardImage && cardImage.orientation !== layout.orientation);
+                        const rotateDeg = cardImage?.orientation === 'vertical' ? -90 : 90;
+                        const isNarrowVertical = isVertical && !nextSlot;
+
+                        return (
+                            <div
+                                key={slot.id}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={slotTitle}
+                                title={slotTitle}
+                                onClick={() => onSlotClick(slot.id)}
+                                onKeyDown={handleKeyDown}
+                                style={{
+                                    left: `${left}%`,
+                                    top: `${top}%`,
+                                    width: `${width}%`,
+                                    height: `${height}%`,
+                                    containerType: 'size'
+                                }}
+                                className={clsx(
+                                    'absolute opacity-100 cursor-pointer overflow-hidden flex items-center justify-center text-center leading-tight hover:ring-2 hover:ring-amber-400 hover:z-10 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:z-10 transition-shadow duration-150',
+                                    cardImage
+                                        ? clsx(
+                                            'bg-[#EBECEE] group',
+                                            isDecom
+                                                ? 'ring-2 ring-inset ring-[#DC2626]'
+                                                : isOpticsOnly
+                                                    ? 'ring-2 ring-inset ring-[#F59E0B]'
+                                                    : ''
+                                        )
+                                        : clsx('p-0.5', getModuleColorClass(cardName, isDecom))
+                                )}
+                            >
+                                {cardImage ? (
+                                    <>
+                                        <img
+                                            src={cardImage.src}
+                                            alt={cardName}
+                                            style={
+                                                needsRotation
+                                                    ? {
+                                                        width: '100cqh',
+                                                        height: '100cqw',
+                                                        transform: `rotate(${rotateDeg}deg)`
+                                                    }
+                                                    : undefined
+                                            }
+                                            className={clsx(
+                                                'block object-fill pointer-events-none select-none',
+                                                needsRotation ? 'max-w-none flex-none' : 'w-full h-full'
+                                            )}
+                                            draggable={false}
+                                        />
+                                        {(isDecom || isOpticsOnly) && (
+                                            <div
+                                                className={clsx(
+                                                    'pointer-events-none absolute z-10 flex items-center justify-center gap-1',
+                                                    isNarrowVertical
+                                                        ? 'top-1.5 inset-x-0 flex-col'
+                                                        : 'top-1 left-1 right-1 flex-wrap'
+                                                )}
+                                            >
+                                                {isDecom && (
+                                                    <span
+                                                        className={clsx(
+                                                            'bg-[#450A0A] text-[#FEF2F2] border border-[#FCA5A5] text-[9px] font-extrabold rounded-sm leading-none uppercase shadow',
+                                                            isNarrowVertical ? 'px-0.5 py-1 [writing-mode:vertical-lr] rotate-180' : 'px-1 py-0.5'
+                                                        )}
+                                                    >
+                                                        DECOM
+                                                    </span>
+                                                )}
+                                                {isOpticsOnly && (
+                                                    <span
+                                                        className={clsx(
+                                                            'bg-[#F59E0B] text-[#111827] border border-[#FDE68A] text-[9px] font-extrabold rounded-sm leading-none uppercase shadow',
+                                                            isNarrowVertical ? 'px-0.5 py-1 [writing-mode:vertical-lr] rotate-180' : 'px-1 py-0.5'
+                                                        )}
+                                                    >
+                                                        OPTICS
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                        <span
+                                            className={clsx(
+                                                'pointer-events-none absolute z-20 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 bg-slate-950 text-white border border-white/75 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-md whitespace-nowrap',
+                                                isVertical && '[writing-mode:vertical-lr] rotate-180'
+                                            )}
+                                        >
+                                            {cardName}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <div
+                                        className={clsx(
+                                            'pointer-events-none flex items-center justify-center gap-1.5',
+                                            isVertical ? 'flex-col' : 'flex-row min-w-0 px-2'
+                                        )}
+                                    >
+                                        {isDecom && (
+                                            <span
+                                                className={clsx(
+                                                    'bg-[#450A0A] text-[#FEF2F2] border border-[#FCA5A5] text-[9px] font-extrabold px-1 py-0.5 rounded-sm leading-none uppercase flex-none',
+                                                    isVertical && '[writing-mode:vertical-lr] rotate-180'
+                                                )}
+                                            >
+                                                DECOM
+                                            </span>
+                                        )}
+                                        {isOpticsOnly && (
+                                            <span
+                                                className={clsx(
+                                                    'bg-[#F59E0B] text-[#111827] border border-[#FDE68A] text-[9px] font-extrabold px-1 py-0.5 rounded-sm leading-none uppercase flex-none',
+                                                    isVertical && '[writing-mode:vertical-lr] rotate-180'
+                                                )}
+                                            >
+                                                OPTICS
+                                            </span>
+                                        )}
+                                        <span
+                                            className={clsx(
+                                                'font-bold text-[11px] sm:text-xs tracking-tight',
+                                                isVertical
+                                                    ? '[writing-mode:vertical-lr] rotate-180 whitespace-nowrap'
+                                                    : 'truncate'
+                                            )}
+                                        >
+                                            {cardName}
+                                        </span>
                                     </div>
-                                    <span className="ml-2 w-4 text-xs font-bold text-black">{slotId}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                {/* FAN - Full height on right */}
-                <div className="w-[160px] border-l-2 border-black flex items-center justify-center bg-white">
-                    <span className="text-sm font-bold text-black [writing-mode:vertical-lr] rotate-180">FAN</span>
-                </div>
-            </div>
-        );
-    }
-
-    if (size === '12HU') {
-        const slotOptions = { orientation: 'vertical', textSize: 'text-xs font-bold' };
-        const slots1to20 = [];
-        for (let i = 1; i <= 20; i++) slots1to20.push(i.toString());
-
-        return (
-            <div className="flex flex-col border-2 border-black bg-gray-200 select-none p-2 shadow-xl shadow-black/40 ring-1 ring-white/50 ring-offset-0">
-                {/* ADVA FSP 3000 Label */}
-                <div className="mb-2">
-                    <span className="text-sm font-handwriting italic font-bold text-black opacity-80">ADVA FSP 3000</span>
-                </div>
-
-                {/* FANS Section */}
-                <div className="h-[50px] border-2 border-black bg-white flex items-center justify-center mb-1">
-                    <span className="text-sm font-bold text-black">FANS</span>
-                </div>
-
-                {/* CEM-2 Section */}
-                <div className="h-[35px] border-2 border-black bg-white flex items-center justify-center mb-2">
-                    <span className="text-sm font-bold text-black">CEM-2</span>
-                </div>
-
-                {/* Main Slot Area */}
-                <div className="flex mb-2">
-                    {/* ECM-2 on left */}
-                    <div className="w-[40px] border-2 border-black bg-white flex items-center justify-center mr-1">
-                        <span className="text-xs font-bold text-black [writing-mode:vertical-lr] rotate-180">ECM-2</span>
-                    </div>
-
-                    {/* 20 Slots in a row */}
-                    <div className="flex-1 flex space-x-[2px]">
-                        {slots1to20.map(slotId => (
-                            <div key={slotId} className="flex-1 flex flex-col">
-                                <span className="text-[8px] font-bold text-black text-center mb-[2px]">{slotId}</span>
-                                <div className="flex-1 min-h-[200px]">
-                                    {renderSlot(slotId, 'h-full w-full min-h-0 rounded-none border-2 border-black', {}, slotOptions)}
-                                </div>
+                                )}
                             </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Empty bar */}
-                <div className="h-[40px] border-2 border-black bg-white mb-1"></div>
-
-                {/* Power Supplies Section */}
-                <div className="h-[60px] border-2 border-black bg-white flex items-center justify-center">
-                    <span className="text-sm font-bold text-black">Power Supplies</span>
+                        );
+                    })}
                 </div>
             </div>
-        );
-    }
-
-    if (size === '7HU' || size === '9HU') {
-        const slots3to18 = [];
-        for (let i = 3; i <= 18; i++) slots3to18.push(i.toString());
-
-        return (
-            <div className="flex flex-col border-2 border-black bg-gray-200 select-none p-1 shadow-xl shadow-black/40 ring-1 ring-white/50 ring-offset-0">
-                {/* Top Section: ADVA Label & Slot Numbers */}
-                <div className="flex flex-col mb-1">
-                    {/* ADVA Label Container */}
-                    <div className="pl-[70px] mb-1 flex items-center gap-2">
-                        <div className="border-2 border-black rounded-lg px-4 py-2 inline-block bg-white shadow-sm">
-                            <span className="text-xs font-handwriting italic font-bold text-black opacity-80">ADVA Fiber Service Platform</span>
-                        </div>
-                        <div className="border-2 border-black rounded-lg px-3 py-2 inline-block bg-brand-primary shadow-sm">
-                            <span className="text-xs font-bold text-white">{size}</span>
-                        </div>
-                    </div>
-
-                    {/* Slot Numbers Row */}
-                    <div className="flex text-[10px] font-bold text-black border-b-2 border-black/20 pb-1">
-                        {/* NCU/SCU area spacing (No labels) */}
-                        <div className="flex-none w-[60px] flex justify-center"></div>
-
-                        {/* Slot 1 & 2 (Left PSU) */}
-                        <div className="flex-none w-[50px] flex justify-center">1</div>
-                        <div className="flex-none w-[50px] flex justify-center">2</div>
-
-                        {/* Slots 3-18 Numbers */}
-                        {slots3to18.map(num => (
-                            <div key={num} className="flex-1 text-center">{num}</div>
-                        ))}
-
-                        {/* Slots 19-20 (Right PSU) */}
-                        <div className="flex-none w-[50px] flex justify-center">19</div>
-                        <div className="flex-none w-[50px] flex justify-center">20</div>
-                    </div>
-                </div>
-
-                {/* Main Shelf Layout */}
-                <div className="flex bg-gray-200 h-[350px]">
-                    {/* Col 0: NCU / SCU (Far Left - Unnumbered) - Width 60px */}
-                    <div className="flex-none w-[60px] flex flex-col border-r-2 border-black py-2 px-1 space-y-2 bg-gray-200">
-                        {/* NCU */}
-                        <div className="h-1/2 border-2 border-black rounded p-1 flex items-center justify-center bg-white">
-                            <span className="text-xs font-bold text-black -rotate-90 whitespace-nowrap">NCU</span>
-                            {/* Handle */}
-                            <div className="absolute right-1 w-1 h-8 bg-gray-300 border border-black rounded-sm"></div>
-                        </div>
-                        {/* SCU */}
-                        <div className="h-1/2 border-2 border-black rounded p-1 flex items-center justify-center bg-white">
-                            <span className="text-xs font-bold text-black -rotate-90 whitespace-nowrap">SCU</span>
-                        </div>
-                    </div>
-
-                    {/* Col 1: Left PSU (Slots 1-2) - Width 100px */}
-                    <div className="flex-none w-[100px] border-r-2 border-black relative flex items-center justify-center bg-white">
-                        <span className="text-xl font-bold text-black rotate-0">PSU</span>
-                        {/* Visual handle at bottom */}
-                        <div className="absolute bottom-1 w-[80px] h-2 border-2 border-black rounded-sm bg-gray-100"></div>
-                    </div>
-
-                    {/* Col 2: Card Slots 3-18 */}
-                    <div className="flex-1 flex bg-gray-200">
-                        {slots3to18.map((slotId, index) => {
-                            const cardData = slotsData[slotId];
-                            const cardName = cardData ? (cardData.cardType || '') : '';
-                            const isOccupied = cardName && cardName.startsWith && cardName.startsWith('(Occupied');
-
-                            // If this slot is occupied by a 2-slot card from the left, don't render it (it's covered)
-                            if (isOccupied) return null;
-
-                            // Check if NEXT slot is occupied (meaning this is a 2-slot card start)
-                            const nextSlotId = (parseInt(slotId) + 1).toString();
-                            const nextCardData = slotsData[nextSlotId];
-                            const nextCardName = nextCardData ? (nextCardData.cardType || '') : '';
-                            const isNextOccupied = nextCardName && nextCardName.startsWith && nextCardName.startsWith('(Occupied');
-
-                            // Determine width class: flex-[2] (double) if 2-slot, flex-1 (single) otherwise
-                            const flexClass = isNextOccupied ? 'flex-[2]' : 'flex-1';
-
-                            // Determine highlight class for configured cards
-                            const isConfigured = !!cardName;
-                            const highlightClass = isConfigured && !isOccupied ? "bg-[#0C9ED9] hover:bg-[#0a8bc0] text-white border-[#0879a6]" : "bg-white hover:bg-gray-100 text-black";
-
-                            return (
-                                <div key={slotId} className={`${flexClass} border-r-2 border-black last:border-r-0 flex flex-col p-[2px]`}>
-                                    {renderSlot(slotId, `h-full border-2 rounded-none !min-h-0 ${highlightClass}`, {}, { orientation: 'vertical', textSize: 'text-sm font-bold' })}
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    {/* Col 3: Right PSU (Slots 19-20) - Width 100px */}
-                    <div className="flex-none w-[100px] border-l-2 border-black relative flex items-center justify-center bg-white">
-                        <span className="text-xl font-bold text-black rotate-0">PSU</span>
-                        {/* Visual handle at bottom */}
-                        <div className="absolute bottom-1 w-[80px] h-2 border-2 border-black rounded-sm bg-gray-100"></div>
-                    </div>
-                </div>
-
-                {/* Bottom Frame / Tray */}
-                <div className="h-12 border-t-2 border-black bg-gray-200 mt-0"></div>
-            </div>
-        );
-    }
-
-    return null;
+        </div>
+    );
 }
+

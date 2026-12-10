@@ -4,54 +4,57 @@ import Footer from './components/Footer';
 import ChangelogModal from './components/ChangelogModal';
 import LocationForm from './components/LocationForm';
 import SOWOutput from './components/SOWOutput';
-import { exportBOM } from './utils/bomExport';
+import BOMSummary from './components/BOMSummary';
+import { exportBOM, tallyBOM } from './utils/bomExport';
 import { loadExternalBom, getBomDatabase } from './utils/bomLoader';
 import { generateSOW } from './utils/sowGenerator';
+import { normalizeLoadedConfig } from './data/r7Data';
 
-const defaultLocationData = {
+const createDefaultLocationData = () => ({
   clli: '',
   numShelves: 1,
+  oscEnabled: false,
+  oscPaths: 1,
   shelves: {
-    '1': { shelfNum: '', size: '', slots: {} }
+    '1': { shelfNum: '', size: '', isNewShelf: false, slots: {} }
   }
-};
+});
 
 function App() {
   const [numLocations, setNumLocations] = useState(1);
-  const [locations, setLocations] = useState({ '1': { ...defaultLocationData } });
+  const [locations, setLocations] = useState(() => ({ '1': createDefaultLocationData() }));
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [netbuildNum, setNetbuildNum] = useState('');
   const [bomDatabase, setBomDatabase] = useState(null);
-  const [bomLoading, setBomLoading] = useState(true);
+  const [includeTax, setIncludeTax] = useState(true);
 
   // Load external BOM on startup
   useEffect(() => {
     loadExternalBom()
       .then(bom => {
         setBomDatabase(bom);
-        setBomLoading(false);
       })
       .catch(() => {
         setBomDatabase(getBomDatabase());
-        setBomLoading(false);
       });
   }, []);
 
-  // When numLocations changes, ensure we have data for all locations up to that number
-  useEffect(() => {
+  const handleNumLocationsChange = (e) => {
+    const num = parseInt(e.target.value, 10);
+    setNumLocations(num);
     setLocations(prev => {
       const next = { ...prev };
       let changed = false;
-      for (let i = 1; i <= numLocations; i++) {
+      for (let i = 1; i <= num; i++) {
         if (!next[i.toString()]) {
-          next[i.toString()] = { ...defaultLocationData };
+          next[i.toString()] = createDefaultLocationData();
           changed = true;
         }
       }
       return changed ? next : prev;
     });
-  }, [numLocations]);
+  };
 
   const handleClearConfig = () => {
     setShowClearConfirm(true);
@@ -68,25 +71,30 @@ function App() {
     }));
   };
 
+  const bomSummary = tallyBOM(locations, bomDatabase, numLocations);
+
   const handleExportBOM = () => {
-    // Validate required fields before export
+    if (bomSummary.blockingNotices.length > 0) {
+      alert(
+        `Cannot export BOM until blocking issues are resolved:\n\n${bomSummary.blockingNotices.map(n => `• ${n}`).join('\n')}`
+      );
+      return;
+    }
+
+    // Validate required fields and review notices before export
     const missingItems = [];
 
-    // Check Netbuild #
     if (!netbuildNum || !netbuildNum.trim()) {
       missingItems.push('• Netbuild # (global)');
     }
 
-    // Check each location
-    Object.entries(locations).forEach(([locIndex, locData]) => {
-      const locNum = parseInt(locIndex);
+    for (let locNum = 1; locNum <= numLocations; locNum++) {
+      const locData = locations[locNum.toString()] || createDefaultLocationData();
 
-      // Check CLLI
       if (!locData.clli || !locData.clli.trim()) {
         missingItems.push(`• Location ${locNum}: CLLI`);
       }
 
-      // Check each shelf
       const numShelves = locData.numShelves || 1;
       for (let i = 1; i <= numShelves; i++) {
         const shelfId = i.toString();
@@ -99,37 +107,62 @@ function App() {
           missingItems.push(`• Location ${locNum}, Shelf ${i}: Shelf Size`);
         }
       }
-    });
+    }
 
-    // If missing items, warn the user
+    const promptSections = [];
     if (missingItems.length > 0) {
-      const proceed = window.confirm(
-        `The following fields are missing:\n\n${missingItems.join('\n')}\n\nDo you want to export anyway?`
+      promptSections.push(`The following fields are missing:\n${missingItems.join('\n')}`);
+    }
+    if (bomSummary.reviewNotices.length > 0) {
+      promptSections.push(
+        `The following engineering/commercial items require review:\n${bomSummary.reviewNotices.map(n => `• ${n}`).join('\n')}`
       );
+    }
+
+    if (promptSections.length > 0) {
+      const proceed = window.confirm(`${promptSections.join('\n\n')}\n\nDo you want to export anyway?`);
       if (!proceed) return;
     }
 
-    exportBOM(locations, netbuildNum, bomDatabase);
+    exportBOM(locations, netbuildNum, bomDatabase, numLocations, { includeTax });
   };
 
-  const { sow, templates, locationOutputs } = generateSOW(locations);
+  const { sow, templates, locationOutputs } = generateSOW(locations, numLocations);
 
-  // Save configuration to JSON file
+  // Save active configuration to JSON file
   const handleSaveConfig = () => {
+    const activeLocations = {};
+    for (let locNum = 1; locNum <= numLocations; locNum++) {
+      const locKey = locNum.toString();
+      const locData = locations[locKey] || createDefaultLocationData();
+      const numShelves = locData.numShelves || 1;
+      const activeShelves = {};
+      for (let s = 1; s <= numShelves; s++) {
+        const shelfKey = s.toString();
+        if (locData.shelves?.[shelfKey]) {
+          activeShelves[shelfKey] = locData.shelves[shelfKey];
+        }
+      }
+      activeLocations[locKey] = {
+        ...locData,
+        numShelves,
+        shelves: activeShelves
+      };
+    }
+
     const config = {
-      version: 1, // For future compatibility
+      version: 2, // For future compatibility
       timestamp: new Date().toISOString(),
       netbuildNum,
       numLocations,
-      locations
+      locations: activeLocations
     };
 
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    // Generate filename from CLLIs or date
-    const cllis = Object.values(locations)
+    const cllis = Object.values(activeLocations)
       .map(loc => loc.clli?.trim())
       .filter(Boolean);
     const filename = cllis.length > 0
@@ -150,20 +183,26 @@ function App() {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const config = JSON.parse(event.target.result);
+        const rawConfig = JSON.parse(event.target.result);
 
-        // Validate the config has expected structure
-        if (!config.locations || typeof config.numLocations !== 'number') {
+        if (!rawConfig.locations || typeof rawConfig.numLocations !== 'number') {
           alert('Invalid configuration file format.');
           return;
         }
 
-        // Restore state
-        setNetbuildNum(config.netbuildNum || '');
-        setNumLocations(config.numLocations);
-        setLocations(config.locations);
+        const normalized = normalizeLoadedConfig(rawConfig);
+        const loadedLocations = { ...normalized.locations };
+        for (let i = 1; i <= normalized.numLocations; i++) {
+          if (!loadedLocations[i.toString()]) {
+            loadedLocations[i.toString()] = createDefaultLocationData();
+          }
+        }
 
-        alert(`Configuration loaded successfully!${config.timestamp ? `\n(Saved: ${new Date(config.timestamp).toLocaleString()})` : ''}`);
+        setNetbuildNum(normalized.netbuildNum || '');
+        setNumLocations(normalized.numLocations);
+        setLocations(loadedLocations);
+
+        alert(`Configuration loaded successfully!${normalized.timestamp ? `\n(Saved: ${new Date(normalized.timestamp).toLocaleString()})` : ''}`);
       } catch (err) {
         console.error('Failed to parse config:', err);
         alert('Failed to load configuration. Please check the file format.');
@@ -188,7 +227,7 @@ function App() {
             <select
               id="numLocations"
               value={numLocations}
-              onChange={(e) => setNumLocations(parseInt(e.target.value))}
+              onChange={handleNumLocationsChange}
               className="mt-1 block w-full md:w-48 form-input"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
@@ -260,7 +299,7 @@ function App() {
         <div className="space-y-0">
           {Array.from({ length: numLocations }).map((_, i) => {
             const locationIndex = (i + 1).toString();
-            const locationData = locations[locationIndex] || defaultLocationData;
+            const locationData = locations[locationIndex] || createDefaultLocationData();
 
             return (
               <div
@@ -285,7 +324,8 @@ function App() {
                     <LocationForm
                       index={locationIndex}
                       data={locationData}
-                      mirrorSourceData={parseInt(locationIndex) > 1 ? locations['1'] : null}
+                      mirrorSourceData={parseInt(locationIndex, 10) > 1 ? locations['1'] : null}
+                      bomDatabase={bomDatabase}
                       onUpdate={(newData) => handleUpdateLocation(locationIndex, newData)}
                     />
                   </div>
@@ -299,6 +339,12 @@ function App() {
 
       <div className="animate-fade-in delay-500">
         <SOWOutput sow={sow} templates={templates} locationOutputs={locationOutputs} />
+        <BOMSummary
+          bomSummary={bomSummary}
+          includeTax={includeTax}
+          onToggleTax={setIncludeTax}
+          onExportBOM={handleExportBOM}
+        />
       </div>
 
       <Footer onOpenChangelog={() => setIsChangelogOpen(true)} />

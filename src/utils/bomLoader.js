@@ -1,5 +1,9 @@
 import * as XLSX from 'xlsx';
-import { bomDatabase as fallbackDatabase } from '../data/r7Data';
+import {
+    bomDatabase as fallbackDatabase,
+    normalizeOpticAbbrev,
+    normalizeOpticKey
+} from '../data/r7Data';
 
 // Cache for loaded BOM data
 let cachedBomDatabase = null;
@@ -43,14 +47,18 @@ export async function loadExternalBom() {
                 defval: null
             });
 
-            // Build BOM database from rows
+            // Build external BOM lookup maps from rows
             // Column mapping (0-indexed):
             // A (0) = SAP ID
             // C (2) = Part Number
             // D (3) = Description
             // E (4) = Abbreviation (Component Name)
             // F (5) = Price
-            const bomDatabase = {};
+            const byExactName = new Map();
+            const byNormAbbrev = new Map();
+            const byPartNumber = new Map();
+            const bySap = new Map();
+            const externalEntries = [];
 
             for (let i = 6; i < rows.length; i++) { // Start after header row
                 const row = rows[i];
@@ -59,10 +67,16 @@ export async function loadExternalBom() {
                 const componentName = String(row[4]).trim();
                 if (!componentName) continue;
 
-                const sapId = row[0] ? String(row[0]) : 'TBD';
-                const partNumber = row[2] ? String(row[2]) : 'TBD';
-                const description = row[3] ? String(row[3]) : '';
-                const price = typeof row[5] === 'number' ? row[5] : 0;
+                const rawSap = row[0] != null ? String(row[0]).trim() : '';
+                const sapId = (!rawSap || rawSap === '44') ? 'TBD' : rawSap;
+                const rawPart = row[2] != null ? String(row[2]).trim() : '';
+                const partNumber = rawPart || 'TBD';
+                const description = row[3] != null ? String(row[3]).trim() : '';
+                const parsedPrice = typeof row[5] === 'number'
+                    ? row[5]
+                    : (row[5] != null && String(row[5]).trim() !== '' && Number.isFinite(Number(row[5]))
+                        ? Number(row[5])
+                        : 0);
 
                 // Determine category based on component name
                 let category = 'Other';
@@ -75,20 +89,66 @@ export async function loadExternalBom() {
                     category = 'Optic';
                 }
 
-                bomDatabase[componentName] = {
+                const entry = {
+                    componentName,
                     category,
                     description,
                     partNumber,
                     sap: sapId,
-                    price
+                    price: parsedPrice
                 };
+
+                externalEntries.push(entry);
+                if (!byExactName.has(componentName)) byExactName.set(componentName, entry);
+
+                const normAbbrev = normalizeOpticAbbrev(componentName);
+                if (normAbbrev && !byNormAbbrev.has(normAbbrev)) byNormAbbrev.set(normAbbrev, entry);
+
+                if (partNumber !== 'TBD' && !byPartNumber.has(partNumber)) byPartNumber.set(partNumber, entry);
+                if (sapId !== 'TBD' && !bySap.has(sapId)) bySap.set(sapId, entry);
             }
 
-            // Merge with fallback to ensure we have all entries
-            // External file takes priority
-            cachedBomDatabase = { ...fallbackDatabase, ...bomDatabase };
+            // Merge external rows onto fallback keys (preserving canonical keys used by UI/saved configs)
+            const merged = {};
+            const matchedExternal = new Set();
 
-            console.log(`[BOM] Loaded ${Object.keys(bomDatabase).length} items from external BOM.xlsm`);
+            Object.entries(fallbackDatabase).forEach(([key, fb]) => {
+                const normKeyAbbrev = normalizeOpticAbbrev(key);
+                const ext = byExactName.get(key)
+                    || byNormAbbrev.get(normKeyAbbrev)
+                    || (fb.partNumber && fb.partNumber !== 'TBD' ? byPartNumber.get(fb.partNumber) : null)
+                    || (fb.sap && fb.sap !== 'TBD' ? bySap.get(fb.sap) : null);
+
+                if (ext) {
+                    matchedExternal.add(ext);
+                    merged[key] = {
+                        category: fb.category || ext.category,
+                        description: ext.description || fb.description,
+                        partNumber: (ext.partNumber && ext.partNumber !== 'TBD') ? ext.partNumber : fb.partNumber,
+                        sap: (ext.sap && ext.sap !== 'TBD') ? ext.sap : fb.sap,
+                        price: (ext.price === 0 && fb.price > 0) ? fb.price : ext.price
+                    };
+                } else {
+                    merged[key] = { ...fb };
+                }
+            });
+
+            // Include any unmatched external rows under their raw componentName
+            externalEntries.forEach(ext => {
+                if (!matchedExternal.has(ext) && !merged[ext.componentName]) {
+                    merged[ext.componentName] = {
+                        category: ext.category,
+                        description: ext.description,
+                        partNumber: ext.partNumber,
+                        sap: ext.sap,
+                        price: ext.price
+                    };
+                }
+            });
+
+            cachedBomDatabase = merged;
+
+            console.log(`[BOM] Loaded ${externalEntries.length} items from external BOM.xlsm`);
             return cachedBomDatabase;
 
         } catch (error) {
@@ -101,6 +161,31 @@ export async function loadExternalBom() {
     })();
 
     return loadingPromise;
+}
+
+/**
+ * Look up a BOM database entry by exact key, legacy key mapping, or normalized optic abbreviation
+ * @param {Object} db - BOM database object
+ * @param {string} partName - Card or optic identifier
+ * @returns {Object|null}
+ */
+export function lookupBomEntry(db, partName) {
+    if (!db || !partName) return null;
+    if (db[partName]) return db[partName];
+
+    const canonicalKey = normalizeOpticKey(partName);
+    if (db[canonicalKey]) return db[canonicalKey];
+
+    const targetAbbrev = normalizeOpticAbbrev(canonicalKey);
+    if (!targetAbbrev) return null;
+
+    for (const [key, entry] of Object.entries(db)) {
+        if (normalizeOpticAbbrev(key) === targetAbbrev) {
+            return entry;
+        }
+    }
+
+    return null;
 }
 
 /**
@@ -118,3 +203,4 @@ export function clearBomCache() {
     cachedBomDatabase = null;
     loadingPromise = null;
 }
+
